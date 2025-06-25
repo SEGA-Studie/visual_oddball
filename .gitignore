@@ -2,8 +2,8 @@
 
 # R History and Session Files
 .Rhistory
-.Rapp.history
-.RData
+*.Rapp.history
+*.RData
 .Ruserdata
 
 # RStudio Files
