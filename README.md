@@ -18,6 +18,7 @@ Rproject/
 ├── data/
 │   └── pupillometry
 │   └── eeg
+│   └── task_data
 │   └── sample_description
 ├── output/
 ├── .Rprofile
