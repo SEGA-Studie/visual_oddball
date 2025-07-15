@@ -189,6 +189,8 @@ list_split_trial <- pblapply(df_list, function(x) {
   split(x, x$trial_number)})
 list_split_trial <- unlist(list_split_trial, recursive = FALSE)
 
+rm(df_list)
+
 # New variable ts_trial: Timestamp for each pupil data point within a trial
 list_split_trial <- pblapply(list_split_trial, function(x) {
   x$ts_trial <- x$logged_time - x$timestamp_exp
@@ -374,11 +376,25 @@ df <- data.table::rbindlist(list_split_blocks)
 rm(list_split_blocks)
 df$id <- as.character(df$id)
 
-##
-ggplot(
-  df[is.finite(df$pd), ],
-  aes(x = pd)) + geom_histogram(bins = 100) + facet_wrap(~id)
-##
+# variables for manipulation conditions stimulus salience + task utility
+df <- df %>%
+  mutate(symbol_pair = str_extract(phase, "[^_]+$"),
+         first_symbol = str_sub(symbol_pair, 1, 1),
+         second_symbol = str_sub(symbol_pair, 2, 2),
+         task_utility = case_when(
+           first_symbol == "+" ~ "high",
+           first_symbol == "-" ~ "low",
+           TRUE ~ NA_character_),
+         stimulus_salience = case_when(
+           second_symbol == "+" ~ "high",
+           second_symbol == "-" ~ "low",
+           TRUE ~ NA_character_)) %>%
+  select(-symbol_pair, -first_symbol, -second_symbol)
+df$task_utility <- as.factor(df$task_utility)
+df$stimulus_salience <- as.factor(df$stimulus_salience)
+
+# rpd = pd_high-pd_low
+df$rpd <- df$pd-df$pd_low
 
 list_split_trial <- split(df, droplevels(interaction(df$id, df$trial_number)))
 
@@ -425,6 +441,14 @@ df_trial <- df_trial %>%
            TRUE ~ NA_character_)) %>%
 select(-symbol_pair, -first_symbol, -second_symbol)
 
+df_trial$stimulus_duration <- df_trial$stimulus_duration * 1000 # in ms
+df_trial$ISI_duration <- df_trial$ISI_duration * 1000 # in ms
+df_trial$responses_rt <- as.numeric(gsub("\\[|\\]", "", df_trial$responses_rt)) # extract values from []
+df_trial$responses_rt <- df_trial$responses_rt * 1000 # in ms
+
+
 # Can be used to skip preprocessing and directly read data from .rds file:
-saveRDS(df_trial,file=paste0(output_path,'/preprocessed_visual_ETdata.rds'))
-df_trial <- readRDS(paste0(output_path,'/preprocessed_visual_ETdata.rds'))
+saveRDS(df_trial,file=paste0(output_path,'/preprocessed_visual_ETdata_trial_structure.rds'))
+saveRDS(df,file=paste0(output_path,'/preprocessed_visual_ETdata_trial_pupildata_structure.rds'))
+
+
