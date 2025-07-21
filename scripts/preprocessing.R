@@ -21,6 +21,7 @@ library(pbapply)
 library(zoo)
 library(ggplot2)
 library(dplyr)
+library(pbapply)
 
 # Set working directory
 setwd(here::here())
@@ -162,6 +163,9 @@ df_list <- pbmapply(
   fun_merge_all_ids,
   et_data = list_et_data,
   trial_data = list_task_data, SIMPLIFY = FALSE)
+
+rm(list_task_data)
+rm(list_et_data)
 
 # Create variables "trial_index" + "trial_number"
 df_list <- pblapply(df_list, function(x) {
@@ -357,23 +361,27 @@ list_split_trial <- lapply(list_split_trial, function(x){
 
 # Bind trials together to a df
 df <- dplyr::bind_rows(list_split_trial)
-rm(list_split_trial)
+# rm(list_split_trial)
 
 # Task block structure: add variables
-list_split_blocks <- split(df,
-                           droplevels(interaction(df$block_counter, df$id)))
-list_split_blocks <- pblapply(list_split_blocks, function(x) {
-  # name to identify individual trials within BLOCK
-  x$trial_index_in_block <- with(x,
-                                 droplevels(interaction(.thisTrialN, .thisRepN)))
-  # all trials including empty trials
-  x$trial_number_in_block <- with(x,
-                                  rep(seq_along(table(trial_index_in_block)),
-                                      times = table(trial_index_in_block)))
-  return(x)})
+# list_split_blocks <- split(df,
+#                            droplevels(interaction(df$block_counter, df$id)))
+# list_split_blocks <- pblapply(list_split_blocks, function(x) {
+#   # name to identify individual trials within BLOCK
+#   x$trial_index_in_block <- with(x,
+#                                  droplevels(interaction(.thisTrialN, .thisRepN)))
+#   # all trials including empty trials
+#   x$trial_number_in_block <- with(x,
+#                                   rep(seq_along(table(trial_index_in_block)),
+#                                       times = table(trial_index_in_block)))
+#   return(x)})
+#
+# rm(df)
+# gc()
+#df <- data.table::rbindlist(list_split_blocks)
+#df <- Reduce(rbind, list_split_blocks)
 
-df <- data.table::rbindlist(list_split_blocks)
-rm(list_split_blocks)
+# rm(list_split_blocks)
 df$id <- as.character(df$id)
 
 # variables for manipulation conditions stimulus salience + task utility
@@ -396,7 +404,7 @@ df$stimulus_salience <- as.factor(df$stimulus_salience)
 # rpd = pd_high-pd_low
 df$rpd <- df$pd-df$pd_low
 
-list_split_trial <- split(df, droplevels(interaction(df$id, df$trial_number)))
+#list_split_trial <- split(df, droplevels(interaction(df$id, df$trial_number)))
 
 pd_high <- sapply(list_split_trial, function(x) {
   mean(x$pd[x$ts_trial > 0.500 & x$ts_trial < 1.5])})
@@ -414,8 +422,8 @@ df_et_trial <- data.frame(
   merger_id,
   pd_low,
   pd_high,
-  trial_number,
-  trial_number_in_block)
+  trial_number)
+#  trial_number_in_block)
 
 # New variable "trial_index" to merge df_trial with df_et_trial
 df_trial$trial_index <- with(df_trial,
@@ -445,10 +453,8 @@ df_trial$stimulus_duration <- df_trial$stimulus_duration * 1000 # in ms
 df_trial$ISI_duration <- df_trial$ISI_duration * 1000 # in ms
 df_trial$responses_rt <- as.numeric(gsub("\\[|\\]", "", df_trial$responses_rt)) # extract values from []
 df_trial$responses_rt <- df_trial$responses_rt * 1000 # in ms
-
+df$id <- as.factor(df$id) # id as factor
 
 # Can be used to skip preprocessing and directly read data from .rds file:
 saveRDS(df_trial,file=paste0(output_path,'/preprocessed_visual_ETdata_trial_structure.rds'))
 saveRDS(df,file=paste0(output_path,'/preprocessed_visual_ETdata_trial_pupildata_structure.rds'))
-
-

@@ -117,19 +117,34 @@ ggplot(df_trial_only_oddball, aes(x = responses_rt)) +
 # pupil response
 ## oddball effect across conditions
 ```{r, warning = FALSE}
+set.seed(42)  # for reproducibility
+
 df_oddball <- df %>%
   filter(grepl("oddball_", phase) & !grepl("practoddball_", phase))
+
+df_sampled <- df_oddball %>% # sampled for practicability
+  filter(
+    ts_trial < 1.75,
+    is.finite(ts_trial),
+    is.finite(rpd),
+    trial %in% c("oddball", "standard")) %>%
+  group_by(trial) %>%
+  slice_sample(n = 17550460) %>% # 25%
+  ungroup()
+
 ggplot(
-  df_oddball[df_oddball$ts_trial < 1.75 & is.finite(df_oddball$ts_trial),  ],
+  df_sampled,
   aes(x = ts_trial,
       y = rpd,
-      group = trial,
-      color = trial,)) + 
-  geom_smooth() +
-  labs(x = "trial duration [s]",
-       y = "rpd = pd_high-pd_low",
-       title = "Oddball Effect on pupillary response across conditions") +
-  scale_color_manual(values = c("red", "black"))
+      color = trial)) + 
+  geom_smooth(
+    se = TRUE,
+    alpha = 0.3) +
+  labs(
+    x = "trial duration [s]",
+    y = "rpd = pd_high - pd_low",
+    title = "Oddball Effect on Pupillary Response Across Conditions") +
+  scale_color_manual(values = c("oddball" = "red", "standard" = "black"))
 ```
 
 ## manipulation effects
@@ -152,8 +167,11 @@ ggplot(
       group = interaction(trial, condition),
       color = condition,
       linetype = trial)) + 
-  geom_smooth() +
-  theme_bw() +
+  geom_smooth(
+    method = "gam",
+    formula = y ~ s(x, bs = "cs"),
+    se = TRUE,
+    alpha = 0.3) +
   labs(
     x = "trial duration [s]",
     y = "rpd: pd_high - pd_low",
@@ -165,6 +183,4 @@ ggplot(
     "salience = high, utility = low" = "blue",
     "salience = low, utility = high" = "green",
     "salience = low, utility = low" = "purple"))
-
-
 ```
