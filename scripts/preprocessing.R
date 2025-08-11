@@ -704,4 +704,22 @@ ET_df <- ET_df_condition %>%
     .groups = "drop"
   )
 
+# z-standardization of dependent variables
+ET_df$z_rpd <- as.numeric(scale(ET_df$rpd))
+ET_df$z_pd_low <- as.numeric(scale(ET_df$pd_low))
+
+## Add group, gender and age to ET_df
+# id in same format (SEGA_041 -> 41) for matching with pupil data
+merged_sample_description <- merged_sample_description %>%
+  mutate(id = factor(
+    as.integer(str_extract(as.character(id), "\\d+"))))
+ET_df$id <- as.factor(ET_df$id)
+
+ET_df <- ET_df %>%
+  left_join(
+    merged_sample_description %>%
+      select(id, group, age, gender = Geschlecht_Index),
+    by = "id"
+  )
+
 saveRDS(ET_df,file=paste0(output_path,'/ET_df_for_analysis.rds'))
