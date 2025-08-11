@@ -1,5 +1,5 @@
 ---
-title: "SEGA Auditory Oddball"
+title: "SEGA Visual Oddball"
 subtitle: "Analysis results for internal discussion"
 author: "Anna Katharina Müller"
 date: "`r Sys.Date()`"
@@ -56,6 +56,7 @@ lmm <- lmer(
   z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = ET_df)
 anova_table <- anova(lmm)
+anova_table$`Pr(>F)` <- sprintf("%.3f", anova_table$`Pr(>F)`)
 kable(anova_table) %>%
   kable_styling(latex_options = "scale_down")
 r2_nakagawa(lmm)
@@ -75,7 +76,7 @@ confint(contrast(emmeans(lmm, ~ stimulus_salience), "pairwise"))
 emmip(lmm, ~ stimulus_salience, linearg = list(linetype = "blank"), CIs = T)
 ```
 
-### POst-hoc: task_utility
+### Post-hoc: task_utility
 ```{r, warning=FALSE}
 contrast(emmeans(lmm, ~ task_utility), "pairwise")
 confint(contrast(emmeans(lmm, ~ task_utility), "pairwise"))
@@ -108,7 +109,10 @@ emmip(lmm, ~ stimulus | task_utility, linearg = list(linetype = "blank"), CIs = 
 lmm <- lmer(
   z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = ET_df)
-anova(lmm)
+anova_table <- anova(lmm)
+anova_table$`Pr(>F)` <- sprintf("%.3f", anova_table$`Pr(>F)`)
+kable(anova_table) %>%
+  kable_styling(latex_options = "scale_down")
 r2_nakagawa(lmm)
 ```
 
