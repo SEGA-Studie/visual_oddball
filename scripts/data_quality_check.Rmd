@@ -151,8 +151,6 @@ ggplot(
 ```{r, warning = FALSE}
 df_oddball <- df %>%
   filter(grepl("oddball_", phase) & !grepl("practoddball_", phase))
-df_oddball <- df %>%
-  filter(grepl("oddball_", phase) & !grepl("practoddball_", phase))
 df_oddball$condition <- with(df_oddball, factor(
   paste0("salience = ", stimulus_salience, ", utility = ", task_utility),
   levels = c(
@@ -160,8 +158,19 @@ df_oddball$condition <- with(df_oddball, factor(
     "salience = high, utility = low",
     "salience = low, utility = high",
     "salience = low, utility = low")))
+
+df_oddball$trial <- droplevels(df_oddball$trial)
+
+df_plot <- df_oddball %>%
+  filter(ts_trial < 1.9,
+         is.finite(ts_trial),
+         trial %in% c("oddball", "standard")) %>%
+  group_by(trial, condition) %>%
+  slice_sample(n = 175504) %>%
+  ungroup()
+
 ggplot(
-  df_oddball[df_oddball$ts_trial < 1.9 & is.finite(df_oddball$ts_trial), ],
+  df_plot,
   aes(x = ts_trial,
       y = rpd,
       group = interaction(trial, condition),
