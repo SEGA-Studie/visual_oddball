@@ -1,0 +1,64 @@
+---
+title: "SEGA Auditory Oddball"
+subtitle: "Analysis results for internal discussion"
+author: "Anna Katharina Müller"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: yes
+    toc_float: yes
+    number_sections: yes
+    theme: cerulean
+    code_folding: hide
+---
+
+```{r setup, include = FALSE, warning = FALSE}
+knitr::opts_chunk$set(warning = FALSE, message = FALSE)
+# Load libraries
+library(here) # consistent paths from working dir, Rproj not required
+library(dplyr)
+library(kableExtra) # table formatting
+library(gridExtra)
+require(performance) # marginal + conditional R2
+require(lme4) # linear-mixed-effects models
+require(lmerTest) # linear-mixed-effects models
+
+# Set working directory
+setwd(here::here())
+
+# Paths
+pupil_path <- here("data", "pupillometry")
+eeg_path <- here("data", "eeg")
+task_data_path <- here("data", "task_data")
+output_path <- here("output")
+
+ET_df <- readRDS(paste0(output_path,'/ET_df_for_analysis.rds'))
+sample_table <- readRDS(paste0(output_path,'/sample_table.rds'))
+```
+
+# Sample description
+## Sample description table
+```{r, warning=FALSE}
+sample_description_table <- kable(sample_table, caption = "Sample description", digits = 4) %>%
+  kable_classic(full_width = F, html_font = "Cambria") %>% kable_styling
+sample_description_table
+```
+
+# Condition Level
+## Model: SEPR
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = ET_df)
+anova(lmm)
+r2_nakagawa(lmm)
+```
+
+## Model: BPS
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = ET_df)
+anova(lmm)
+r2_nakagawa(lmm)
+```
