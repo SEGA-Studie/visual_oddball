@@ -22,6 +22,9 @@ library(gridExtra)
 require(performance) # marginal + conditional R2
 require(lme4) # linear-mixed-effects models
 require(lmerTest) # linear-mixed-effects models
+require(emmeans) # post-hoc tests
+library(knitr) # dynamic report generation
+
 
 # Set working directory
 setwd(here::here())
@@ -44,14 +47,60 @@ sample_description_table <- kable(sample_table, caption = "Sample description", 
 sample_description_table
 ```
 
+# Power Analysis
+
 # Condition Level
 ## Model: SEPR
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = ET_df)
-anova(lmm)
+anova_table <- anova(lmm)
+kable(anova_table) %>%
+  kable_styling(latex_options = "scale_down")
 r2_nakagawa(lmm)
+```
+
+### Post-hoc: stimulus
+```{r, warning=FALSE}
+contrast(emmeans(lmm, ~ stimulus), "pairwise")
+confint(contrast(emmeans(lmm, ~ stimulus), "pairwise"))
+emmip(lmm, ~ stimulus, linearg = list(linetype = "blank"), CIs = T)
+```
+
+### Post-hoc: stimulus_salience
+```{r, warning=FALSE}
+contrast(emmeans(lmm, ~ stimulus_salience), "pairwise")
+confint(contrast(emmeans(lmm, ~ stimulus_salience), "pairwise"))
+emmip(lmm, ~ stimulus_salience, linearg = list(linetype = "blank"), CIs = T)
+```
+
+### POst-hoc: task_utility
+```{r, warning=FALSE}
+contrast(emmeans(lmm, ~ task_utility), "pairwise")
+confint(contrast(emmeans(lmm, ~ task_utility), "pairwise"))
+emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
+```
+
+### Post-hoc: stimulus x group
+```{r, warning=FALSE}
+contrast(emmeans(lmm, ~ stimulus|group), method = "pairwise")
+confint(contrast(emmeans(lmm, ~ stimulus|group), method = "pairwise"))
+emmip(lmm, ~ stimulus | group, linearg = list(linetype = "blank"), CIs = T)
+```
+
+### Post-hoc: stimulus x stimulus_salience 
+```{r, warning=FALSE}
+contrast(emmeans(lmm, ~ stimulus|stimulus_salience), method = "pairwise")
+confint(contrast(emmeans(lmm, ~ stimulus|stimulus_salience), method = "revpairwise"))
+emmip(lmm, ~ stimulus | stimulus_salience, linearg = list(linetype = "blank"), CIs = T)
+```
+
+### Post-hoc: stimulus x task_utility 
+```{r, warning=FALSE}
+contrast(emmeans(lmm, ~ stimulus|task_utility), method = "pairwise")
+confint(contrast(emmeans(lmm, ~ stimulus|task_utility), method = "revpairwise"))
+emmip(lmm, ~ stimulus | task_utility, linearg = list(linetype = "blank"), CIs = T)
 ```
 
 ## Model: BPS
@@ -61,4 +110,9 @@ lmm <- lmer(
   data = ET_df)
 anova(lmm)
 r2_nakagawa(lmm)
+```
+
+### Next post-hoc test... 
+```{r, warning=FALSE}
+
 ```
