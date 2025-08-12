@@ -66,20 +66,45 @@ confint(contrast(emmeans(lmm, ~ task_utility), "pairwise"))
 emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
 
 ## Post-hoc: stimulus x group
-contrast(emmeans(lmm, ~ stimulus|group), method = "pairwise")
-confint(contrast(emmeans(lmm, ~ stimulus|group), method = "pairwise"))
-emmip(lmm, ~ stimulus | group, linearg = list(linetype = "blank"), CIs = T)
+emm <- emmeans(lmm, ~ group * stimulus)
+# stimulus differences within each group
+stimulus_diff <- contrast(emm, method = "pairwise", by = "group")
+summary(stimulus_diff, infer = TRUE)
+# group differences within each stimulus
+group_diff <- contrast(emm, method = "pairwise", by = "stimulus")
+summary(group_diff, infer = TRUE)
+# direct test of the interaction (difference-of-differences)
+interaction_contrast <- contrast(emm, interaction = list(
+  stimulus = "pairwise", group = "pairwise"))
+summary(interaction_contrast, infer = TRUE)
 
 ## Post-hoc: stimulus x stimulus_salience
-contrast(emmeans(lmm, ~ stimulus|stimulus_salience), method = "pairwise")
-confint(contrast(emmeans(lmm, ~ stimulus|stimulus_salience), method = "revpairwise"))
+emm <- emmeans(lmm, ~ stimulus * stimulus_salience)
+# stimulus_salience differences within each stimulus
+stimulus_salience_diff <- contrast(emm, method = "pairwise", by = "stimulus")
+summary(stimulus_salience_diff, infer = TRUE)
+# stimulus differences within each stimulus_salience
+stimulus_diff <- contrast(emm, method = "pairwise", by = "stimulus_salience")
+summary(stimulus_diff, infer = TRUE)
+# direct test of the interaction (difference-of-differences)
+interaction_contrast <- contrast(emm, interaction = list(
+  stimulus = "pairwise", group = "pairwise"))
+summary(interaction_contrast, infer = TRUE)
 emmip(lmm, ~ stimulus | stimulus_salience, linearg = list(linetype = "blank"), CIs = T)
 
 ## Post-hoc: stimulus x task_utility
-contrast(emmeans(lmm, ~ stimulus|task_utility), method = "pairwise")
-confint(contrast(emmeans(lmm, ~ stimulus|task_utility), method = "revpairwise"))
+emm <- emmeans(lmm, ~ stimulus * task_utility)
+# task_utility differences within each stimulus
+task_utility_diff <- contrast(emm, method = "pairwise", by = "stimulus")
+summary(task_utility_diff, infer = TRUE)
+# stimulus differences within each task_utility
+stimulus_diff <- contrast(emm, method = "pairwise", by = "task_utility")
+summary(stimulus_diff, infer = TRUE)
+# direct test of the interaction (difference-of-differences)
+interaction_contrast <- contrast(emm, interaction = list(
+  stimulus = "pairwise", group = "pairwise"))
+summary(interaction_contrast, infer = TRUE)
 emmip(lmm, ~ stimulus | task_utility, linearg = list(linetype = "blank"), CIs = T)
-
 
 ## Model 2: BPS ####
 lmm <- lmer(
