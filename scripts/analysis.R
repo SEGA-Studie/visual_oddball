@@ -31,10 +31,6 @@ output_path <- here("output")
 ET_df <- readRDS(paste0(output_path,'/ET_df_for_analysis.rds'))
 sample_table <- readRDS(paste0(output_path,'/sample_table.rds'))
 
-ET_df$stimulus <- as.factor(ET_df$stimulus)
-ET_df$task_utility <- as.factor(ET_df$task_utility)
-ET_df$stimulus_salience <- as.factor(ET_df$stimulus_salience)
-
 ## Sample description table ####
 sample_description_table <- kable(sample_table, caption = "Sample description", digits = 4) %>%
   kable_classic(full_width = F, html_font = "Cambria") %>% kable_styling

@@ -419,7 +419,6 @@ df$rpd <- df$pd-df$pd_low
 # Can be used to skip preprocessing and directly read data from .rds file:
 # df is a data frame with all pupil data, used for pupil plot within trial.
 
-str(df) ## NEW JUST FOR BUG FIX
 saveRDS(df,file=paste0(output_path,'/preprocessed_visual_ETdata_trial_pupildata_structure.rds'))
 rm(df)
 
@@ -480,10 +479,10 @@ df_trial$stimulus_duration <- df_trial$stimulus_duration * 1000 # in ms
 df_trial$ISI_duration <- df_trial$ISI_duration * 1000 # in ms
 df_trial$responses_rt <- as.numeric(gsub("\\[|\\]", "", df_trial$responses_rt)) # extract values from []
 df_trial$responses_rt <- df_trial$responses_rt * 1000 # in ms
+df_trial$id <- as.factor(df_trial$id)
 
 # Can be used to skip preprocessing and directly read data from .rds file:
 saveRDS(df_trial,file=paste0(output_path,'/preprocessed_visual_ETdata_trial_structure.rds'))
-
 
 # Sample description variables (age, gender, questionnaires)
 sample_description_data <- read_csv(here(
@@ -542,7 +541,19 @@ merged_sample_description <- sample_description_data %>%
 
 merged_sample_description <- merged_sample_description %>%
   mutate(across(c(group, id, ID_Bado, Geschlecht_Index), as.factor))
-str(merged_sample_description)
+
+# SEGA_XXX -> XXX
+merged_sample_description <- merged_sample_description %>%
+  mutate(id = factor(
+    as.integer(str_extract(as.character(id), "\\d+"))))
+
+# Remove sample description data for excluded participants
+merged_sample_description$id <- as.character(merged_sample_description$id)
+df_trial$id <- as.character(df_trial$id) # %in% requires character type
+merged_sample_description <- merged_sample_description[
+  merged_sample_description$id %in% df_trial$id, ]
+merged_sample_description$id <- as.factor(merged_sample_description$id)
+df_trial$id <- as.factor(df_trial$id)
 
 # Helper function to calculate "mean (sd)" string
 mean_sd_str <- function(x) {
@@ -709,17 +720,17 @@ ET_df$z_rpd <- as.numeric(scale(ET_df$rpd))
 ET_df$z_pd_low <- as.numeric(scale(ET_df$pd_low))
 
 ## Add group, gender and age to ET_df
-# id in same format (SEGA_041 -> 41) for matching with pupil data
-merged_sample_description <- merged_sample_description %>%
-  mutate(id = factor(
-    as.integer(str_extract(as.character(id), "\\d+"))))
+# id in same format (e. g. SEGA_041 -> 41) for matching with pupil data
 ET_df$id <- as.factor(ET_df$id)
-
 ET_df <- ET_df %>%
   left_join(
     merged_sample_description %>%
       select(id, group, age, gender = Geschlecht_Index),
     by = "id"
   )
+
+ET_df$stimulus <- as.factor(ET_df$stimulus)
+ET_df$task_utility <- as.factor(ET_df$task_utility)
+ET_df$stimulus_salience <- as.factor(ET_df$stimulus_salience)
 
 saveRDS(ET_df,file=paste0(output_path,'/ET_df_for_analysis.rds'))
