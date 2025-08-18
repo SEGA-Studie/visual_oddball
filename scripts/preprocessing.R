@@ -13,8 +13,8 @@ if (!requireNamespace("BiocManager", quietly = TRUE))
   install.packages("BiocManager")
 if (!requireNamespace("rhdf5", quietly = TRUE))
   BiocManager::install("rhdf5")
-library(rhdf5, warn.conflicts = FALSE) # read hdf file format
-library(here) # Consistent paths from working dir, Rproj not required
+library(rhdf5, warn.conflicts = FALSE) # read hdf files
+library(here) # consistent paths from working dir, Rproj not required
 library(data.table)
 library(stringr)
 library(pbapply)
@@ -25,6 +25,7 @@ library(pbapply)
 library(readr) # Read data
 library(ggsignif) # ggplot significance
 library(gridExtra) # arrange questionnaire plots
+library(tidyr) # EEG data reshaping
 
 # Set working directory
 setwd(here::here())
@@ -419,7 +420,7 @@ df$rpd <- df$pd-df$pd_low
 # Can be used to skip preprocessing and directly read data from .rds file:
 # df is a data frame with all pupil data, used for pupil plot within trial.
 
-saveRDS(df,file=paste0(output_path,'/preprocessed_visual_ETdata_trial_pupildata_structure.rds'))
+saveRDS(df,file=paste0(output_path,'/preprocessed_df.rds'))
 rm(df)
 
 #list_split_trial <- split(df, droplevels(interaction(df$id, df$trial_number)))
@@ -482,7 +483,7 @@ df_trial$responses_rt <- df_trial$responses_rt * 1000 # in ms
 df_trial$id <- as.factor(df_trial$id)
 
 # Can be used to skip preprocessing and directly read data from .rds file:
-saveRDS(df_trial,file=paste0(output_path,'/preprocessed_visual_ETdata_trial_structure.rds'))
+saveRDS(df_trial,file=paste0(output_path,'/preprocessed_df_trial.rds'))
 
 ## SAMPLE DESCRIPTION (IQ, AGE, GENDER, QUESTIONNAIRES) ####
 sample_description_data <- read_csv(here(
@@ -732,7 +733,6 @@ grid.arrange(
   ncol = 2)
 dev.off()
 
-
 ## IQ plots are saved as PDF 
 plot_verbal_iq <- ggplot(merged_sample_description, aes(x = group, y = iq_verbal_estimate), col = "group") + 
   geom_boxplot(fill = "grey") +
@@ -781,8 +781,7 @@ ET_df <- ET_df_condition %>%
     responses_rt = mean(responses_rt, na.rm = TRUE),
     task_utility = first(task_utility),
     stimulus_salience = first(stimulus_salience),
-    .groups = "drop"
-  )
+    .groups = "drop")
 
 # z-standardization of dependent variables
 ET_df$z_rpd <- as.numeric(scale(ET_df$rpd))
@@ -803,3 +802,106 @@ ET_df$task_utility <- as.factor(ET_df$task_utility)
 ET_df$stimulus_salience <- as.factor(ET_df$stimulus_salience)
 
 saveRDS(ET_df,file=paste0(output_path,'/ET_df_for_analysis.rds'))
+
+## INCLUDE EEG DATA ####
+data_files_eeg <- list.files(
+  path = eeg_path,
+  pattern = "\\.txt$",
+  full.names = TRUE)
+
+# MMN
+mmn_data <- read.table(
+  data_files_eeg[grep("MMN", data_files_eeg)],
+  header = TRUE,
+  fill = TRUE,
+  skip = 1,
+  check.names = FALSE,
+  stringsAsFactors = FALSE,
+  sep = "")
+mmn_data$id <- as.integer(sub("SEGA_?(\\d+).*", "\\1", mmn_data$File))
+
+mmn_reshaped <- mmn_data %>%
+  select(-File) %>% 
+  pivot_longer(
+    cols = -id,
+    names_to = "Condition",
+    values_to = "Value") %>%
+  mutate(
+    # latency vs amplitude
+    measure = ifelse(str_starts(Condition, "L-Peak"), "mmn_latency", "mmn_amplitude"),
+    # extract stimulus
+    stimulus = ifelse(str_detect(Condition, "Standard"), "standard", "oddball"),
+    # extract salience from "s..." 
+    stimulus_salience = case_when(
+      str_detect(Condition, "shigh") ~ "high",
+      str_detect(Condition, "slow") ~ "low"),
+    # extract utility from "u..."
+    task_utility = case_when(
+      str_detect(Condition, "uhigh") ~ "high",
+      str_detect(Condition, "ulow") ~ "low")) %>%
+  select(id, stimulus, task_utility, stimulus_salience, measure, Value) %>%
+  pivot_wider(
+    names_from = measure,
+    values_from = Value) %>%
+  mutate(
+    id = as.factor(id),
+    stimulus = as.factor(stimulus),
+    stimulus_salience = as.factor(stimulus_salience),
+    task_utility = as.factor(task_utility),
+    mmn_latency = as.numeric(mmn_latency),
+    mmn_amplitude = as.numeric(str_replace(mmn_amplitude, ",", ".")))
+
+# P3
+P3_data <- read.table(
+  data_files_eeg[grep("P3", data_files_eeg)],
+  header = TRUE,
+  fill = TRUE,
+  skip = 1,
+  check.names = FALSE,
+  stringsAsFactors = FALSE,
+  sep = "")
+P3_data$id <- as.integer(sub("SEGA_?(\\d+).*", "\\1", P3_data$File))
+
+P3_reshaped <- P3_data %>%
+  select(-File) %>% 
+  pivot_longer(
+    cols = -id,
+    names_to = "Condition",
+    values_to = "Value") %>%
+  mutate(
+    # latency vs amplitude
+    measure = ifelse(str_starts(Condition, "L-Peak"), "P3_latency", "P3_amplitude"),
+    # extract stimulus
+    stimulus = ifelse(str_detect(Condition, "Standard"), "standard", "oddball"),
+    # extract salience from "s..." 
+    stimulus_salience = case_when(
+      str_detect(Condition, "shigh") ~ "high",
+      str_detect(Condition, "slow") ~ "low"),
+    # extract utility from "u..."
+    task_utility = case_when(
+      str_detect(Condition, "uhigh") ~ "high",
+      str_detect(Condition, "ulow") ~ "low")) %>%
+  select(id, stimulus, task_utility, stimulus_salience, measure, Value) %>%
+  pivot_wider(
+    names_from = measure,
+    values_from = Value) %>%
+  mutate(
+    id = as.factor(id),
+    stimulus = as.factor(stimulus),
+    stimulus_salience = as.factor(stimulus_salience),
+    task_utility = as.factor(task_utility),
+    P3_latency = as.numeric(P3_latency),
+    P3_amplitude = as.numeric(str_replace(P3_amplitude, ",", ".")))
+
+## Add EEG data to ET_df
+ET_ERP_df <- ET_df %>%
+  left_join(
+    mmn_reshaped %>%
+      select(id, stimulus, task_utility, stimulus_salience, mmn_latency, mmn_amplitude),
+    by = c("id", "stimulus", "task_utility", "stimulus_salience")) %>%
+  left_join(
+    P3_reshaped %>%
+      select(id, stimulus, task_utility, stimulus_salience, P3_latency, P3_amplitude),
+    by = c("id", "stimulus", "task_utility", "stimulus_salience"))
+
+saveRDS(ET_ERP_df,file=paste0(output_path,'/ET_ERP_df_for_analysis.rds'))

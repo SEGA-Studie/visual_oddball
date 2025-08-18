@@ -27,9 +27,8 @@ task_data_path <- here("data", "task_data")
 output_path <- here("output")
 
 ## Read preprocessed data ####
-# df <- readRDS(paste0(output_path,'/preprocessed_visual_ETdata_trial_pupildata_structure.rds'))
-ET_df <- readRDS(paste0(output_path,'/ET_df_for_analysis.rds'))
 sample_table <- readRDS(paste0(output_path,'/sample_table.rds'))
+ET_ERP_df <- readRDS(paste0(output_path,'/ET_ERP_df_for_analysis.rds'))
 
 ## Sample description table ####
 sample_description_table <- kable(sample_table, caption = "Sample description", digits = 4) %>%
@@ -41,7 +40,7 @@ sample_description_table
 ## MODEL 1: SEPR ####
 lmm <- lmer(
   z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
-  data = ET_df)
+  data = ET_ERP_df)
 anova(lmm)
 r2_nakagawa(lmm)
 
@@ -105,7 +104,7 @@ emmip(lmm, ~ stimulus | task_utility, linearg = list(linetype = "blank"), CIs = 
 ## Model 2: BPS ####
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
-  data = ET_df)
+  data = ET_ERP_df)
 anova(lmm)
 r2_nakagawa(lmm)
 
@@ -133,15 +132,17 @@ summary(interaction_contrast, infer = TRUE)
 ## Covariate Models
 lmm <- lmer(
   z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
-  data = ET_df)
+  data = ET_ERP_df)
 anova(lmm)
 r2_nakagawa(lmm)
 
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
-  data = ET_df)
+  data = ET_ERP_df)
 anova(lmm)
 r2_nakagawa(lmm)
 
 ## Post-hoc: age
 emtrends(lmm, ~ age, var = "age")
+
+## 

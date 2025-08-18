@@ -35,8 +35,8 @@ eeg_path <- here("data", "eeg")
 task_data_path <- here("data", "task_data")
 output_path <- here("output")
 
-ET_df <- readRDS(paste0(output_path,'/ET_df_for_analysis.rds'))
 sample_table <- readRDS(paste0(output_path,'/sample_table.rds'))
+ET_ERP_df <- readRDS(paste0(output_path,'/ET_ERP_df_for_analysis.rds'))
 ```
 
 # Sample description
@@ -47,14 +47,12 @@ sample_description_table <- kable(sample_table, caption = "Sample description", 
 sample_description_table
 ```
 
-# Power Analysis
-
 # Condition Level
 ## Model: SEPR
 ```{r, warning=FALSE}
 lmm <- lmer(
-  z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
-  data = ET_df)
+  z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
+  data = ET_ERP_df)
 anova_table <- anova(lmm)
 anova_table$`Pr(>F)` <- sprintf("%.3f", anova_table$`Pr(>F)`)
 kable(anova_table) %>%
@@ -136,8 +134,8 @@ summary(interaction_contrast, infer = TRUE)
 ## Model: BPS
 ```{r, warning=FALSE}
 lmm <- lmer(
-  z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
-  data = ET_df)
+  z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
+  data = ET_ERP_df)
 anova_table <- anova(lmm)
 anova_table$`Pr(>F)` <- sprintf("%.3f", anova_table$`Pr(>F)`)
 kable(anova_table) %>%
@@ -177,7 +175,7 @@ summary(interaction_contrast, infer = TRUE)
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
-  data = ET_df)
+  data = ET_ERP_df)
 anova_table <- anova(lmm)
 anova_table$`Pr(>F)` <- sprintf("%.3f", anova_table$`Pr(>F)`)
 kable(anova_table) %>%
@@ -189,7 +187,7 @@ r2_nakagawa(lmm)
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
-  data = ET_df)
+  data = ET_ERP_df)
 anova_table <- anova(lmm)
 anova_table$`Pr(>F)` <- sprintf("%.3f", anova_table$`Pr(>F)`)
 kable(anova_table) %>%
