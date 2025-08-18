@@ -62,25 +62,29 @@ kable(anova_table) %>%
 r2_nakagawa(lmm)
 ```
 
+### Post-hoc: group
+```{r, warning=FALSE}
+contrast(emmeans(lmm, ~ group), "pairwise")
+confint(contrast(emmeans(lmm, ~ group), "pairwise"))
+emmip(lmm, ~ group, linearg = list(linetype = "blank"), CIs = T)
+```
+
 ### Post-hoc: stimulus
 ```{r, warning=FALSE}
 contrast(emmeans(lmm, ~ stimulus), "pairwise")
 confint(contrast(emmeans(lmm, ~ stimulus), "pairwise"))
-emmip(lmm, ~ stimulus, linearg = list(linetype = "blank"), CIs = T)
 ```
 
 ### Post-hoc: stimulus_salience
 ```{r, warning=FALSE}
 contrast(emmeans(lmm, ~ stimulus_salience), "pairwise")
 confint(contrast(emmeans(lmm, ~ stimulus_salience), "pairwise"))
-emmip(lmm, ~ stimulus_salience, linearg = list(linetype = "blank"), CIs = T)
 ```
 
 ### Post-hoc: task_utility
 ```{r, warning=FALSE}
 contrast(emmeans(lmm, ~ task_utility), "pairwise")
 confint(contrast(emmeans(lmm, ~ task_utility), "pairwise"))
-emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
 ```
 
 ### Post-hoc: stimulus x group
@@ -112,7 +116,6 @@ summary(stimulus_diff, infer = TRUE)
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
-emmip(lmm, ~ stimulus | stimulus_salience, linearg = list(linetype = "blank"), CIs = T)
 ```
 
 ### Post-hoc: stimulus x task_utility 
@@ -128,7 +131,6 @@ summary(stimulus_diff, infer = TRUE)
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
-emmip(lmm, ~ stimulus | task_utility, linearg = list(linetype = "blank"), CIs = T)
 ```
 
 ## Model: BPS
@@ -143,7 +145,56 @@ kable(anova_table) %>%
 r2_nakagawa(lmm)
 ```
 
-### Next post-hoc test... 
+### Post-hoc: stimulus
 ```{r, warning=FALSE}
+contrast(emmeans(lmm, ~ stimulus), "pairwise")
+confint(contrast(emmeans(lmm, ~ stimulus), "pairwise"))
+```
 
+### Post-hoc: stimulus_salience
+```{r, warning=FALSE}
+contrast(emmeans(lmm, ~ stimulus_salience), "pairwise")
+confint(contrast(emmeans(lmm, ~ stimulus_salience), "pairwise"))
+```
+
+### Post-hoc: group x stimulus_salience
+```{r, warning=FALSE}
+emm <- emmeans(lmm, ~ group * stimulus_salience)
+# stimulus differences within each group
+stimulus_salience_diff <- contrast(emm, method = "pairwise", by = "group")
+summary(stimulus_salience_diff, infer = TRUE)
+# group differences within each stimulus
+group_diff <- contrast(emm, method = "pairwise", by = "stimulus_salience")
+summary(group_diff, infer = TRUE)
+# direct test of the interaction (difference-of-differences)
+interaction_contrast <- contrast(emm, interaction = list(
+  stimulus_salience = "pairwise", group = "pairwise"))
+summary(interaction_contrast, infer = TRUE)
+```
+
+## Covariate Models
+### SEPR
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
+  data = ET_df)
+anova_table <- anova(lmm)
+anova_table$`Pr(>F)` <- sprintf("%.3f", anova_table$`Pr(>F)`)
+kable(anova_table) %>%
+  kable_styling(latex_options = "scale_down")
+r2_nakagawa(lmm)
+```
+
+### BPS
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
+  data = ET_df)
+anova_table <- anova(lmm)
+anova_table$`Pr(>F)` <- sprintf("%.3f", anova_table$`Pr(>F)`)
+kable(anova_table) %>%
+  kable_styling(latex_options = "scale_down")
+r2_nakagawa(lmm)
+
+emtrends(lmm, ~ age, var = "age")
 ```
