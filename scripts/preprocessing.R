@@ -128,7 +128,7 @@ if (length(task_only) > 0) {
   cat(paste0("  - ", task_only), sep = "\n")
   list_task_data <- list_task_data[common_names]}
 
-
+## PUPIL PREPROCESSING ####
 ## Merge pupil and task data
 df_trial <- plyr::rbind.fill(list_task_data)
 
@@ -484,7 +484,7 @@ df_trial$id <- as.factor(df_trial$id)
 # Can be used to skip preprocessing and directly read data from .rds file:
 saveRDS(df_trial,file=paste0(output_path,'/preprocessed_visual_ETdata_trial_structure.rds'))
 
-# Sample description variables (age, gender, questionnaires)
+## SAMPLE DESCRIPTION (IQ, AGE, GENDER, QUESTIONNAIRES) ####
 sample_description_data <- read_csv(here(
   "data", "sample_description", "checkliste.csv"),
   show_col_types = FALSE)
@@ -532,12 +532,19 @@ sp2_data <- read_questionnaire_data("SP2_Eltern.csv", list(
   ID_Bado = col_character(),
   SP2_Eltern_RW_Visuell = col_integer()))
 
+iq_data <- read_questionnaire_data("iq_estimates.csv", list(
+  ID_Bado = col_character(),
+  iq_verbal_estimate = col_double(), # double because decimal numbers
+  iq_nonverbal_estimate = col_double()))
+
+
 merged_sample_description <- sample_description_data %>%
   left_join(fsk_data,  by = "ID_Bado") %>%
   left_join(srs_data,  by = "ID_Bado") %>%
   left_join(cbcl_data, by = "ID_Bado") %>%
   left_join(ysr_data,  by = "ID_Bado") %>%
-  left_join(sp2_data,  by = "ID_Bado")
+  left_join(sp2_data,  by = "ID_Bado") %>%
+  left_join(iq_data,   by = "ID_Bado")
 
 merged_sample_description <- merged_sample_description %>%
   mutate(across(c(group, id, ID_Bado, Geschlecht_Index), as.factor))
@@ -573,6 +580,9 @@ fun_return_descriptives <- function(group) {
   scq <- mean_sd_str(group_df$FSK_ges)
   ysr <- mean_sd_str(group_df$YSR_T_GES)
   sp2_visual <- mean_sd_str(group_df$SP2_Eltern_RW_Visuell)
+  iq_verbal <- mean_sd_str(group_df$iq_verbal_estimate)
+  iq_nonverbal <- mean_sd_str(group_df$iq_nonverbal_estimate)
+  
   group_description <- data.frame(
     n,
     gender_f_m,
@@ -581,7 +591,9 @@ fun_return_descriptives <- function(group) {
     cbcl,
     scq,
     ysr,
-    sp2_visual)
+    sp2_visual,
+    iq_verbal,
+    iq_nonverbal)
   t(group_description)}
 
 # Apply for each group
@@ -607,6 +619,10 @@ ysr_anova <- aov(YSR_T_GES ~ group, data = merged_sample_description)
 ysr_anova_p <- summary(ysr_anova)[[1]][["Pr(>F)"]][[1]]
 sp2_anova <- aov(SP2_Eltern_RW_Visuell ~ group, data = merged_sample_description)
 sp2_anova_p <- summary(sp2_anova)[[1]][["Pr(>F)"]][[1]]
+iq_verbal_anova <- aov(iq_verbal_estimate ~ group, data = merged_sample_description)
+iq_verbal_anova_p <- summary(iq_verbal_anova)[[1]][["Pr(>F)"]][[1]]
+iq_nonverbal_anova <- aov(iq_nonverbal_estimate ~ group, data = merged_sample_description)
+iq_nonverbal_anova_p <- summary(iq_nonverbal_anova)[[1]][["Pr(>F)"]][[1]]
 
 p_values <- c(
   NA,
@@ -616,7 +632,9 @@ p_values <- c(
   cbcl_anova_p,
   scq_anova_p,
   ysr_anova_p,
-  sp2_anova_p)
+  sp2_anova_p,
+  iq_verbal_anova_p,
+  iq_nonverbal_anova_p)
 
 p_value <- sapply(p_values, function(p) {
   if (is.na(p)) {
@@ -643,7 +661,10 @@ plot_scq <- ggplot(merged_sample_description, aes(x = group, y = FSK_ges), col =
   theme_bw() + 
   theme_classic() +
   ggtitle("SCQ") +
-  theme(plot.title = element_text(face = "bold"))
+  theme(
+    plot.title = element_text(face = "bold"),
+    axis.title.x = element_text(face = "bold"),
+    axis.title.y = element_text(face = "bold"))
 
 ## Plot srs
 plot_srs <- ggplot(merged_sample_description, aes(x = group, y = SRS_Gesamtwert_N_k_RW), col = "group") + 
@@ -654,7 +675,10 @@ plot_srs <- ggplot(merged_sample_description, aes(x = group, y = SRS_Gesamtwert_
   theme_bw() + 
   theme_classic() +
   ggtitle("SRS") +
-  theme(plot.title = element_text(face = "bold"))
+  theme(
+    plot.title = element_text(face = "bold"),
+    axis.title.x = element_text(face = "bold"),
+    axis.title.y = element_text(face = "bold"))
 
 ## Plot cbcl
 plot_cbcl <- ggplot(merged_sample_description, aes(x = group, y = CBCL_T_GES), col = "group") + 
@@ -665,7 +689,10 @@ plot_cbcl <- ggplot(merged_sample_description, aes(x = group, y = CBCL_T_GES), c
   theme_bw() + 
   theme_classic() +
   ggtitle("CBCL") +
-  theme(plot.title = element_text(face = "bold"))
+  theme(
+    plot.title = element_text(face = "bold"),
+    axis.title.x = element_text(face = "bold"),
+    axis.title.y = element_text(face = "bold"))
 
 ## Plot ysr
 plot_ysr <- ggplot(merged_sample_description, aes(x = group, y = YSR_T_GES), col = "group") + 
@@ -676,7 +703,10 @@ plot_ysr <- ggplot(merged_sample_description, aes(x = group, y = YSR_T_GES), col
   theme_bw() + 
   theme_classic() +
   ggtitle("YSR") +
-  theme(plot.title = element_text(face = "bold"))
+  theme(
+    plot.title = element_text(face = "bold"),
+    axis.title.x = element_text(face = "bold"),
+    axis.title.y = element_text(face = "bold"))
 
 ## Plot sp2 visual
 plot_sp2 <- ggplot(merged_sample_description, aes(x = group, y = SP2_Eltern_RW_Visuell), col = "group") + 
@@ -687,7 +717,10 @@ plot_sp2 <- ggplot(merged_sample_description, aes(x = group, y = SP2_Eltern_RW_V
   theme_bw() + 
   theme_classic() +
   ggtitle("SP2 visual") +
-  theme(plot.title = element_text(face = "bold"))
+  theme(
+    plot.title = element_text(face = "bold"),
+    axis.title.x = element_text(face = "bold"),
+    axis.title.y = element_text(face = "bold"))
 
 pdf("output/questionnaire_plots.pdf", width = 10, height = 12)
 grid.arrange(
@@ -698,6 +731,42 @@ grid.arrange(
   plot_sp2,
   ncol = 2)
 dev.off()
+
+
+## IQ plots are saved as PDF 
+plot_verbal_iq <- ggplot(merged_sample_description, aes(x = group, y = iq_verbal_estimate), col = "group") + 
+  geom_boxplot(fill = "grey") +
+  geom_signif(comparisons = list(c("ASD", "CON"), c("ASD", "MHC"), c("MHC", "CON")),
+              map_signif_level=TRUE,
+              y_position = c(131, 135, 127)) +
+  theme_bw() + 
+  theme_classic() +
+  ggtitle("iq_verbal") +
+  theme(
+    plot.title = element_text(face = "bold"),
+    axis.title.x = element_text(face = "bold"),
+    axis.title.y = element_text(face = "bold"))
+
+plot_nonverbal_iq <- ggplot(merged_sample_description, aes(x = group, y = iq_nonverbal_estimate), col = "group") + 
+  geom_boxplot(fill = "grey") +
+  geom_signif(comparisons = list(c("ASD", "CON"), c("ASD", "MHC"), c("MHC", "CON")),
+              map_signif_level=TRUE,
+              y_position = c(141, 145, 137)) +
+  theme_bw() + 
+  theme_classic() +
+  ggtitle("iq_nonverbal") +
+  theme(
+    plot.title = element_text(face = "bold"),
+    axis.title.x = element_text(face = "bold"),
+    axis.title.y = element_text(face = "bold"))
+
+pdf("output/iq_plots.pdf", width = 12, height = 6)
+grid.arrange(
+  plot_verbal_iq,
+  plot_nonverbal_iq,
+  ncol = 2)
+dev.off()
+
 
 # ET_df_trial = subset of df_trial with ET data only from oddball trials, used for analysis
 ET_df_condition <- df_trial %>%
@@ -719,13 +788,13 @@ ET_df <- ET_df_condition %>%
 ET_df$z_rpd <- as.numeric(scale(ET_df$rpd))
 ET_df$z_pd_low <- as.numeric(scale(ET_df$pd_low))
 
-## Add group, gender and age to ET_df
+## Add group, gender, age and iq to ET_df
 # id in same format (e. g. SEGA_041 -> 41) for matching with pupil data
 ET_df$id <- as.factor(ET_df$id)
 ET_df <- ET_df %>%
   left_join(
     merged_sample_description %>%
-      select(id, group, age, gender = Geschlecht_Index),
+      select(id, group, age, gender = Geschlecht_Index, iq_verbal_estimate, iq_nonverbal_estimate),
     by = "id"
   )
 
