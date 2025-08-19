@@ -11,6 +11,12 @@ output:
     theme: cerulean
     code_folding: hide
 ---
+<style>
+/* Bold second-level TOC items */
+.tocify-subheader {
+  font-weight: bold;
+}
+</style>
 
 ```{r setup, include = FALSE, warning = FALSE}
 knitr::opts_chunk$set(warning = FALSE, message = FALSE)
@@ -24,7 +30,6 @@ require(lme4)
 require(lmerTest)
 require(emmeans)
 library(knitr)
-
 
 # Set working directory
 setwd(here::here())
@@ -48,7 +53,7 @@ sample_description_table
 ```
 
 # Condition level
-## Model: SEPR
+## SEPR
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
@@ -121,7 +126,7 @@ interaction_contrast <- contrast(emm, interaction = list(
 summary(interaction_contrast, infer = TRUE)
 ```
 
-## Model: BPS
+## BPS
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
@@ -132,6 +137,7 @@ kable(anova_table) %>%
   kable_styling(latex_options = "scale_down")
 r2_nakagawa(lmm)
 ```
+
 ### Post-hoc: stimulus
 ```{r, warning=FALSE}
 contrast(emmeans(lmm, ~ stimulus), "pairwise")
@@ -157,8 +163,7 @@ summary(interaction_contrast, infer = TRUE)
 emmip(lmm, ~ stimulus_salience | group, linearg = list(linetype = "blank"), CIs = T)
 ```
 
-
-## Model 3: P3 amplitude
+## P3 amplitude
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_P3_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
@@ -169,6 +174,7 @@ kable(anova_table) %>%
   kable_styling(latex_options = "scale_down")
 r2_nakagawa(lmm)
 ```
+
 ### Post-hoc: stimulus
 ```{r, warning=FALSE}
 contrast(emmeans(lmm, ~ stimulus), "pairwise")
@@ -230,8 +236,7 @@ interaction_contrast <- contrast(emm, interaction = list(
 summary(interaction_contrast, infer = TRUE)
 ```
 
-
-## Model 4: P3 latency
+## P3 latency
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_P3_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
@@ -242,6 +247,7 @@ kable(anova_table) %>%
   kable_styling(latex_options = "scale_down")
 r2_nakagawa(lmm)
 ```
+
 ### Post-hoc: stimulus
 ```{r, warning=FALSE}
 contrast(emmeans(lmm, ~ stimulus), "pairwise")
@@ -279,6 +285,55 @@ interaction_contrast <- contrast(emm, interaction = list(
 summary(interaction_contrast, infer = TRUE)
 ```
 
+## MMN amplitude ####
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_mmn_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
+  data = et_erp_condition)
+anova_table <- anova(lmm)
+anova_table$`Pr(>F)` <- sprintf("%.3f", anova_table$`Pr(>F)`)
+kable(anova_table) %>%
+  kable_styling(latex_options = "scale_down")
+r2_nakagawa(lmm)
+```
+
+### Post-hoc: stimulus
+```{r, warning=FALSE}
+contrast(emmeans(lmm, ~ stimulus), "pairwise")
+confint(contrast(emmeans(lmm, ~ stimulus), "pairwise"))
+```
+
+## MMN latency ####
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_mmn_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
+  data = et_erp_condition)
+anova_table <- anova(lmm)
+anova_table$`Pr(>F)` <- sprintf("%.3f", anova_table$`Pr(>F)`)
+kable(anova_table) %>%
+  kable_styling(latex_options = "scale_down")
+r2_nakagawa(lmm)
+```
+
+### Post-hoc: stimulus_salience
+```{r, warning=FALSE}
+contrast(emmeans(lmm, ~ stimulus_salience), "pairwise")
+confint(contrast(emmeans(lmm, ~ stimulus_salience), "pairwise"))
+emmip(lmm, ~ stimulus_salience, linearg = list(linetype = "blank"), CIs = T)
+```
+
+### Post-hoc: stimulus_salience x task_utility
+```{r, warning=FALSE}
+emm <- emmeans(lmm, ~ stimulus_salience * task_utility)
+plot(emm)
+task_utility_diff <- contrast(emm, method = "pairwise", by = "stimulus_salience")
+summary(task_utility_diff, infer = TRUE)
+stimulus_salience_diff <- contrast(emm, method = "pairwise", by = "task_utility")
+summary(stimulus_salience_diff, infer = TRUE)
+interaction_contrast <- contrast(emm, interaction = list(
+  task_utility = "pairwise", stimulus_salience = "pairwise"))
+summary(interaction_contrast, infer = TRUE)
+```
 
 ## Covariate models
 ### SEPR
