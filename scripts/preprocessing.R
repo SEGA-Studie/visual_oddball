@@ -904,4 +904,9 @@ ET_ERP_df <- ET_df %>%
       select(id, stimulus, task_utility, stimulus_salience, P3_latency, P3_amplitude),
     by = c("id", "stimulus", "task_utility", "stimulus_salience"))
 
+ET_ERP_df$z_mmn_latency <- as.numeric(scale(ET_ERP_df$mmn_latency))
+ET_ERP_df$z_mmn_amplitude <- as.numeric(scale(ET_ERP_df$mmn_amplitude))
+ET_ERP_df$z_P3_latency <- as.numeric(scale(ET_ERP_df$P3_latency))
+ET_ERP_df$z_P3_amplitude <- as.numeric(scale(ET_ERP_df$P3_amplitude))
+
 saveRDS(ET_ERP_df,file=paste0(output_path,'/ET_ERP_df_for_analysis.rds'))
