@@ -894,7 +894,7 @@ P3_reshaped <- P3_data %>%
     P3_amplitude = as.numeric(str_replace(P3_amplitude, ",", ".")))
 
 ## Add EEG data to ET_df
-ET_ERP_df <- ET_df %>%
+et_erp_condition <- ET_df %>%
   left_join(
     mmn_reshaped %>%
       select(id, stimulus, task_utility, stimulus_salience, mmn_latency, mmn_amplitude),
@@ -904,9 +904,9 @@ ET_ERP_df <- ET_df %>%
       select(id, stimulus, task_utility, stimulus_salience, P3_latency, P3_amplitude),
     by = c("id", "stimulus", "task_utility", "stimulus_salience"))
 
-ET_ERP_df$z_mmn_latency <- as.numeric(scale(ET_ERP_df$mmn_latency))
-ET_ERP_df$z_mmn_amplitude <- as.numeric(scale(ET_ERP_df$mmn_amplitude))
-ET_ERP_df$z_P3_latency <- as.numeric(scale(ET_ERP_df$P3_latency))
-ET_ERP_df$z_P3_amplitude <- as.numeric(scale(ET_ERP_df$P3_amplitude))
+et_erp_condition$z_mmn_latency <- as.numeric(scale(et_erp_condition$mmn_latency))
+et_erp_condition$z_mmn_amplitude <- as.numeric(scale(et_erp_condition$mmn_amplitude))
+et_erp_condition$z_P3_latency <- as.numeric(scale(et_erp_condition$P3_latency))
+et_erp_condition$z_P3_amplitude <- as.numeric(scale(et_erp_condition$P3_amplitude))
 
-saveRDS(ET_ERP_df,file=paste0(output_path,'/ET_ERP_df_for_analysis.rds'))
+saveRDS(et_erp_condition,file=paste0(output_path,'/et_erp_condition_for_analysis.rds'))
