@@ -147,6 +147,39 @@ ggplot(
   scale_color_manual(values = c("oddball" = "red", "standard" = "black"))
 ```
 
+## oddball effect by condition
+```{r, warning = FALSE}
+df_oddball <- df %>%
+    filter(grepl("oddball_", phase) & !grepl("practoddball_", phase))
+df_sampled <- df_oddball %>% 
+    filter(
+        ts_trial < 1.75,          # <-- full trial now (instead of 0.3)
+        is.finite(ts_trial),
+        is.finite(rpd),
+        trial %in% c("oddball", "standard")
+    ) %>% 
+    group_by(trial) %>% 
+    slice_sample(n = 17550460) %>%  # adjust if needed for performance
+    ungroup()
+ggplot(
+    df_sampled,
+    aes(x = ts_trial,
+        y = rpd,
+        color = trial)) +
+    geom_smooth(se = TRUE, alpha = 0.3) +
+    labs(
+        x = "trial duration [s]",
+        y = "rpd = pd_high - pd_low",
+        title = "Oddball Effect on Pupillary Response (0–1750 ms)",
+        color = "Trial Type"
+    ) +
+    scale_color_manual(values = c("oddball" = "red", "standard" = "black")) +
+    facet_grid(
+        stimulus_salience ~ task_utility,
+        labeller = label_both
+    )
+```
+
 ## manipulation effects
 ```{r, warning = FALSE}
 df_oddball <- df %>%
