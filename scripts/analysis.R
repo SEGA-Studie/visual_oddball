@@ -86,52 +86,34 @@ anova(lmm)
 r2_nakagawa(lmm)
 
 ## Post-hoc: stimulus
-contrast(emmeans(lmm, ~ stimulus), "pairwise")
-confint(contrast(emmeans(lmm, ~ stimulus), "pairwise"))
+summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 
 ## Post-hoc: group
-contrast(emmeans(lmm, ~ group), "pairwise")
-confint(contrast(emmeans(lmm, ~ group), "pairwise"))
-emmip(lmm, ~ group, linearg = list(linetype = "blank"), CIs = T)
+summary(contrast(emmeans(lmm, ~ group), method = "pairwise"), infer = TRUE)
 
 ## Post-hoc: stimulus_salience
-contrast(emmeans(lmm, ~ stimulus_salience), "pairwise")
-confint(contrast(emmeans(lmm, ~ stimulus_salience), "pairwise"))
+summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
 
 ## Post-hoc: task_utility
-contrast(emmeans(lmm, ~ task_utility), "pairwise")
-confint(contrast(emmeans(lmm, ~ task_utility), "pairwise"))
+summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRUE)
 
 ## Post-hoc: stimulus x group
 emm <- emmeans(lmm, ~ group * stimulus)
-stimulus_diff <- contrast(emm, method = "pairwise", by = "group")
-summary(stimulus_diff, infer = TRUE)
-group_diff <- contrast(emm, method = "pairwise", by = "stimulus")
-summary(group_diff, infer = TRUE)
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
 
 ## Post-hoc: stimulus x stimulus_salience
 emm <- emmeans(lmm, ~ stimulus * stimulus_salience)
-stimulus_salience_diff <- contrast(emm, method = "pairwise", by = "stimulus")
-summary(stimulus_salience_diff, infer = TRUE)
-stimulus_diff <- contrast(emm, method = "pairwise", by = "stimulus_salience")
-summary(stimulus_diff, infer = TRUE)
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
 
 ## Post-hoc: stimulus x task_utility
 emm <- emmeans(lmm, ~ stimulus * task_utility)
-task_utility_diff <- contrast(emm, method = "pairwise", by = "stimulus")
-summary(task_utility_diff, infer = TRUE)
-stimulus_diff <- contrast(emm, method = "pairwise", by = "task_utility")
-summary(stimulus_diff, infer = TRUE)
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
-emmip(lmm, ~ stimulus | task_utility, linearg = list(linetype = "blank"), CIs = T)
 
 ## Model 2: BPS ####
 lmm <- lmer(
@@ -141,23 +123,16 @@ anova(lmm)
 r2_nakagawa(lmm)
 
 ## Post-hoc: stimulus
-contrast(emmeans(lmm, ~ stimulus), "pairwise")
-confint(contrast(emmeans(lmm, ~ stimulus), "pairwise"))
+summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 
 ## Post-hoc: stimulus_salience
-contrast(emmeans(lmm, ~ stimulus_salience), "pairwise")
-confint(contrast(emmeans(lmm, ~ stimulus_salience), "pairwise"))
+summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
 
 ## Post-hoc: group x stimulus_salience
 emm <- emmeans(lmm, ~ group * stimulus_salience)
-stimulus_salience_diff <- contrast(emm, method = "pairwise", by = "group")
-summary(stimulus_salience_diff, infer = TRUE)
-group_diff <- contrast(emm, method = "pairwise", by = "stimulus_salience")
-summary(group_diff, infer = TRUE)
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus_salience = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
-emmip(lmm, ~ stimulus_salience | group, linearg = list(linetype = "blank"), CIs = T)
 
 ## Model 3: P3 amplitude ####
 lmm <- lmer(
@@ -167,29 +142,20 @@ anova(lmm)
 r2_nakagawa(lmm)
 
 ### Post-hoc: stimulus
-contrast(emmeans(lmm, ~ stimulus), "pairwise")
-confint(contrast(emmeans(lmm, ~ stimulus), "pairwise"))
+summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 
 ### Post-hoc: group
-contrast(emmeans(lmm, ~ group), "pairwise")
-confint(contrast(emmeans(lmm, ~ group), "pairwise"))
+summary(contrast(emmeans(lmm, ~ group), method = "pairwise"), infer = TRUE)
 emmip(lmm, ~ group, linearg = list(linetype = "blank"), CIs = T)
 
 ### Post-hoc: stimulus_salience
-contrast(emmeans(lmm, ~ stimulus_salience), "pairwise")
-confint(contrast(emmeans(lmm, ~ stimulus_salience), "pairwise"))
+summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
 
 ### Post-hoc: task_utility
-contrast(emmeans(lmm, ~ task_utility), "pairwise")
-confint(contrast(emmeans(lmm, ~ task_utility), "pairwise"))
-emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
+summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRUE)
 
 ### Post-hoc: stimulus x group
 emm <- emmeans(lmm, ~ group * stimulus)
-stimulus_diff <- contrast(emm, method = "pairwise", by = "group")
-summary(stimulus_diff, infer = TRUE)
-group_diff <- contrast(emm, method = "pairwise", by = "stimulus")
-summary(group_diff, infer = TRUE)
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
@@ -198,8 +164,6 @@ summary(interaction_contrast, infer = TRUE)
 emm <- emmeans(lmm, ~ stimulus * stimulus_salience)
 stimulus_salience_diff <- contrast(emm, method = "pairwise", by = "stimulus")
 summary(stimulus_salience_diff, infer = TRUE)
-stimulus_diff <- contrast(emm, method = "pairwise", by = "stimulus_salience")
-summary(stimulus_diff, infer = TRUE)
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
@@ -208,12 +172,9 @@ summary(interaction_contrast, infer = TRUE)
 emm <- emmeans(lmm, ~ stimulus * task_utility)
 task_utility_diff <- contrast(emm, method = "pairwise", by = "stimulus")
 summary(task_utility_diff, infer = TRUE)
-stimulus_diff <- contrast(emm, method = "pairwise", by = "task_utility")
-summary(stimulus_diff, infer = TRUE)
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
-emmip(lmm, ~ stimulus | task_utility, linearg = list(linetype = "blank"), CIs = T)
 
 ## Model 4: P3 latency ####
 lmm <- lmer(
@@ -223,20 +184,13 @@ anova(lmm)
 r2_nakagawa(lmm)
 
 ### Post-hoc: stimulus
-contrast(emmeans(lmm, ~ stimulus), "pairwise")
-confint(contrast(emmeans(lmm, ~ stimulus), "pairwise"))
+summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 
 ### Post-hoc: task_utility
-contrast(emmeans(lmm, ~ task_utility), "pairwise")
-confint(contrast(emmeans(lmm, ~ task_utility), "pairwise"))
-emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
+summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRUE)
 
 ### Post-hoc: stimulus x stimulus_salience
 emm <- emmeans(lmm, ~ stimulus * stimulus_salience)
-stimulus_salience_diff <- contrast(emm, method = "pairwise", by = "stimulus")
-summary(stimulus_salience_diff, infer = TRUE)
-stimulus_diff <- contrast(emm, method = "pairwise", by = "stimulus_salience")
-summary(stimulus_diff, infer = TRUE)
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
@@ -260,8 +214,7 @@ anova(lmm)
 r2_nakagawa(lmm)
 
 ### Post-hoc: stimulus
-contrast(emmeans(lmm, ~ stimulus), "pairwise")
-confint(contrast(emmeans(lmm, ~ stimulus), "pairwise"))
+summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 
 ## Model 6: MMN latency ####
 lmm <- lmer(
@@ -271,17 +224,27 @@ anova(lmm)
 r2_nakagawa(lmm)
 
 ### Post-hoc: stimulus_salience
-contrast(emmeans(lmm, ~ stimulus_salience), "pairwise")
-confint(contrast(emmeans(lmm, ~ stimulus_salience), "pairwise"))
-emmip(lmm, ~ stimulus_salience, linearg = list(linetype = "blank"), CIs = T)
+summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
 
 ### Post-hoc: stimulus_salience x task_utility
 emm <- emmeans(lmm, ~ stimulus_salience * task_utility)
 plot(emm)
-task_utility_diff <- contrast(emm, method = "pairwise", by = "stimulus_salience")
-summary(task_utility_diff, infer = TRUE)
 stimulus_salience_diff <- contrast(emm, method = "pairwise", by = "task_utility")
 summary(stimulus_salience_diff, infer = TRUE)
 interaction_contrast <- contrast(emm, interaction = list(
   task_utility = "pairwise", stimulus_salience = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
