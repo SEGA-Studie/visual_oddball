@@ -767,12 +767,42 @@ grid.arrange(
   ncol = 2)
 dev.off()
 
-
-# ET_df_trial = subset of df_trial with ET data only from oddball trials, used for analysis
-ET_df_condition <- df_trial %>%
+# ET_df_trial = subset of df_trial with ET data only from oddball phases, used for analysis
+ET_only_oddball_phases <- df_trial %>%
   filter(grepl("oddball_", phase) & !grepl("practoddball_", phase))
 
-ET_df <- ET_df_condition %>%
+### Keep only reaction times between 200-1500 ms since trial start stimulus onset in oddball trials
+ET_only_oddball_phases$rt_before <- ET_only_oddball_phases$responses_rt
+n_before <- sum(!is.na(ET_only_oddball_phases$rt_before))
+
+n_not_oddball <- sum(!(ET_only_oddball_phases$trial == "oddball") & !is.na(ET_only_oddball_phases$rt_before))
+n_too_low     <- sum(ET_only_oddball_phases$rt_before < 200 & !is.na(ET_only_oddball_phases$rt_before))
+n_too_high    <- sum(ET_only_oddball_phases$rt_before > 1500 & !is.na(ET_only_oddball_phases$rt_before))
+
+ET_only_oddball_phases$responses_rt <- ifelse(
+  ET_only_oddball_phases$trial == "oddball" &
+    ET_only_oddball_phases$rt_before >= 200 &
+    ET_only_oddball_phases$rt_before <= 1500,
+  ET_only_oddball_phases$rt_before, NA
+)
+
+n_after <- sum(!is.na(ET_only_oddball_phases$responses_rt))
+
+summary_table <- data.frame(
+  Condition = c("Non-NA before filtering",
+                "Set to NA: trial != oddball",
+                "Set to NA: rt < 200",
+                "Set to NA: rt > 1500",
+                "Non-NA after filtering"),
+  Count = c(n_before, n_not_oddball, n_too_low, n_too_high, n_after)
+)
+
+pdf("output/responses_rt_summary.pdf", width = 7, height = 5)
+grid.table(summary_table)
+dev.off()
+
+# outcome variables averaged per condition
+ET_df <- ET_only_oddball_phases %>%
   group_by(id, phase, stimulus = trial) %>%
   summarise(
     rpd = mean(rpd, na.rm = TRUE),
