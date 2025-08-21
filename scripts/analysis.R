@@ -236,15 +236,85 @@ interaction_contrast <- contrast(emm, interaction = list(
 summary(interaction_contrast, infer = TRUE)
 
 
+## Model 7: RT and SEPR ####
+lmm <- lmer(
+  responses_rt ~ z_rpd * group * stimulus_salience * task_utility + (1|id) + age,
+  data = et_erp_condition)
+anova(lmm)
+r2_nakagawa(lmm)
 
+### Post-hoc: SEPR
+emtrends(lmm, ~ z_rpd, var = "z_rpd")
+summary(emtrends(lmm, ~ z_rpd, var = "z_rpd"), infer = T)
 
+### Post-hoc: stimulus_salience
+summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
+emmip(lmm, ~ stimulus_salience, linearg = list(linetype = "blank"), CIs = T)
 
+### Post-hoc: task_utility
+summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRUE)
+emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
 
+## Model 8: RT and BPS ####
+lmm <- lmer(
+  responses_rt ~ z_pd_low * group * stimulus_salience * task_utility + (1|id) + age,
+  data = et_erp_condition)
+anova(lmm)
+r2_nakagawa(lmm)
 
+### Post-hoc: stimulus_salience
+summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
+emmip(lmm, ~ stimulus_salience, linearg = list(linetype = "blank"), CIs = T)
 
+### Post-hoc: task_utility
+summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRUE)
+emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
 
+## Model 9: RT and P3 amplitude ####
+lmm <- lmer(
+  responses_rt ~ z_P3_amplitude * group * stimulus_salience * task_utility + (1|id) + age,
+  data = et_erp_condition)
+anova(lmm)
+r2_nakagawa(lmm)
 
+### Post-hoc: stimulus_salience
+summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
+emmip(lmm, ~ stimulus_salience, linearg = list(linetype = "blank"), CIs = T)
 
+### Post-hoc: task_utility
+summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRUE)
+emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
 
+### Post-hoc: P3 amplitude x group x stimulus_salience
+emt <- emtrends(lmm, ~ group * stimulus_salience, var = "z_P3_amplitude")
+summary(emt, infer = TRUE)
+pairs(emt, by = "group")
+pairs(emt, by = "stimulus_salience")
 
+### Post-hoc: P3 amplitude x stimulus_salience x task_utility
+emt <- emtrends(lmm, ~  stimulus_salience * task_utility, var = "z_P3_amplitude")
+summary(emt, infer = TRUE)
+pairs(emt, by = "stimulus_salience")
+pairs(emt, by = "task_utility")
 
+## Model 10: RT and MMN amplitude ####
+lmm <- lmer(
+  responses_rt ~ z_mmn_amplitude * group * stimulus_salience * task_utility + (1|id) + age,
+  data = et_erp_condition)
+anova(lmm)
+r2_nakagawa(lmm)
+
+### Post-hoc: stimulus_salience
+emm <- emmeans(lmm, ~ stimulus_salience)
+summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
+emmip(lmm, ~ stimulus_salience, linearg = list(linetype = "blank"), CIs = T)
+
+### Post-hoc: task_utility
+emm <- emmeans(lmm, ~ task_utility)
+summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRUE)
+emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
+
+### Post-hoc: group x task_utility
+emm <- emmeans(lmm, ~ task_utility * group)
+summary(contrast(emmeans(lmm, ~ group|task_utility), method = "pairwise"), infer = TRUE)
+emmip(lmm, ~ group | task_utility, linearg = list(linetype = "blank"), CIs = T)
