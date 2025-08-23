@@ -6,7 +6,6 @@
 # Email: anna.mueller@med.uni-frankfurt.de
 # ===========================================================
 
-## NOTES ON MISSING DATA ####
 ## SETUP ####
 # Load libraries
 if (!requireNamespace("BiocManager", quietly = TRUE))
@@ -363,7 +362,8 @@ list_split_trial <- lapply(list_split_trial, function(x){
 
 # For memory reasons: Save the large objects to disk and
 # remove them from environment
-save(df_list, df_trial, file = "output/large_objects.RData")
+save(df_list, file = "output/large_object_df_list.RData")
+save(df_trial, file = "output/large_object_df_trial.RData")
 rm(df_list, df_trial)
 
 # Bind trials together to a df
@@ -394,7 +394,7 @@ df$id <- as.factor(df$id) # id as factor
 df$trial <- as.factor(df$trial) # trial as factor
 
 # Save the large objects to disk
-save(list_split_trial, file = "output/large_object.RData")
+save(list_split_trial, file = "output/large_object_list_split_trial.RData")
 rm(list_split_trial)
 
 # variables for manipulation conditions stimulus salience + task utility
@@ -420,14 +420,15 @@ df$rpd <- df$pd-df$pd_low
 # Can be used to skip preprocessing and directly read data from .rds file:
 # df is a data frame with all pupil data, used for pupil plot within trial.
 
-saveRDS(df,file=paste0(output_path,'/preprocessed_df.rds'))
+save(df, file = "output/large_object_df.RData")
 rm(df)
 
 #list_split_trial <- split(df, droplevels(interaction(df$id, df$trial_number)))
 
 # Reload them large items (df_list, df_trial)
-load("output/large_objects.RData")
-load("output/large_object.RData")
+#load("output/large_object_df_list.RData")
+load("output/large_object_df_trial.RData")
+load("output/large_object_list_split_trial.RData")
 
 pd_high <- sapply(list_split_trial, function(x) {
   mean(x$pd[x$ts_trial > 0.500 & x$ts_trial < 1.5])})
@@ -439,6 +440,8 @@ trial_number_in_block <- sapply(list_split_trial, function(x) {
   unique(x$trial_number_in_block)[1]})
 merger_id <- sapply(list_split_trial, function(x) {
   interaction(x$id, x$trial_index)[1]})
+
+rm(list_split_trial)
 
 # Merge variables into "df_et_trial" (for combining with df_trial)
 df_et_trial <- data.frame(
@@ -783,9 +786,7 @@ ET_only_oddball_phases$responses_rt <- ifelse(
   ET_only_oddball_phases$trial == "oddball" &
     ET_only_oddball_phases$rt_before >= 200 &
     ET_only_oddball_phases$rt_before <= 1500,
-  ET_only_oddball_phases$rt_before, NA
-)
-
+  ET_only_oddball_phases$rt_before, NA)
 n_after <- sum(!is.na(ET_only_oddball_phases$responses_rt))
 
 summary_table <- data.frame(
@@ -794,8 +795,7 @@ summary_table <- data.frame(
                 "Set to NA: rt < 200",
                 "Set to NA: rt > 1500",
                 "Non-NA after filtering"),
-  Count = c(n_before, n_not_oddball, n_too_low, n_too_high, n_after)
-)
+  Count = c(n_before, n_not_oddball, n_too_low, n_too_high, n_after))
 
 pdf("output/responses_rt_summary.pdf", width = 7, height = 5)
 grid.table(summary_table)
@@ -824,14 +824,24 @@ ET_df <- ET_df %>%
   left_join(
     merged_sample_description %>%
       select(id, group, age, gender = Geschlecht_Index, iq_verbal_estimate, iq_nonverbal_estimate),
-    by = "id"
-  )
+    by = "id")
 
 ET_df$stimulus <- as.factor(ET_df$stimulus)
 ET_df$task_utility <- as.factor(ET_df$task_utility)
 ET_df$stimulus_salience <- as.factor(ET_df$stimulus_salience)
 
-saveRDS(ET_df,file=paste0(output_path,'/ET_df_for_analysis.rds'))
+# saveRDS(ET_df,file=paste0(output_path,'/ET_df_for_analysis.rds'))
+
+## Add group to df
+load("output/large_object_df.RData")
+df <- df %>%
+  left_join(
+    merged_sample_description %>%
+      select(id, group),
+    by = "id")
+
+
+saveRDS(df,file=paste0(output_path,'/preprocessed_df.rds'))
 
 ## INCLUDE EEG DATA ####
 data_files_eeg <- list.files(
@@ -938,5 +948,6 @@ et_erp_condition$z_mmn_latency <- as.numeric(scale(et_erp_condition$mmn_latency)
 et_erp_condition$z_mmn_amplitude <- as.numeric(scale(et_erp_condition$mmn_amplitude))
 et_erp_condition$z_P3_latency <- as.numeric(scale(et_erp_condition$P3_latency))
 et_erp_condition$z_P3_amplitude <- as.numeric(scale(et_erp_condition$P3_amplitude))
+et_erp_condition$z_responses_rt <- as.numeric(scale(et_erp_condition$responses_rt))
 
 saveRDS(et_erp_condition,file=paste0(output_path,'/et_erp_condition_for_analysis.rds'))
