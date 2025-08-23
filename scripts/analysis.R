@@ -80,16 +80,13 @@ r2_nakagawa(lmm)
 
 ## Model 1: SEPR ####
 lmm <- lmer(
-  z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
+  z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova(lmm)
 r2_nakagawa(lmm)
 
 ## Post-hoc: stimulus
 summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
-
-## Post-hoc: group
-summary(contrast(emmeans(lmm, ~ group), method = "pairwise"), infer = TRUE)
 
 ## Post-hoc: stimulus_salience
 summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
@@ -117,7 +114,7 @@ summary(interaction_contrast, infer = TRUE)
 
 ## Model 2: BPS ####
 lmm <- lmer(
-  z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
+  z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age +  gender,
   data = et_erp_condition)
 anova(lmm)
 r2_nakagawa(lmm)
@@ -136,7 +133,7 @@ summary(interaction_contrast, infer = TRUE)
 
 ## Model 3: P3 amplitude ####
 lmm <- lmer(
-  z_P3_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
+  z_P3_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova(lmm)
 r2_nakagawa(lmm)
@@ -178,7 +175,7 @@ summary(interaction_contrast, infer = TRUE)
 
 ## Model 4: P3 latency ####
 lmm <- lmer(
-  z_P3_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
+  z_P3_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova(lmm)
 r2_nakagawa(lmm)
@@ -208,7 +205,7 @@ summary(interaction_contrast, infer = TRUE)
 
 ## Model 5: MMN amplitude ####
 lmm <- lmer(
-  z_mmn_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
+  z_mmn_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova(lmm)
 r2_nakagawa(lmm)
@@ -218,7 +215,7 @@ summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 
 ## Model 6: MMN latency ####
 lmm <- lmer(
-  z_mmn_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
+  z_mmn_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova(lmm)
 r2_nakagawa(lmm)
@@ -238,7 +235,7 @@ summary(interaction_contrast, infer = TRUE)
 
 ## Model 7: RT and SEPR ####
 lmm <- lmer(
-  responses_rt ~ z_rpd * group * stimulus_salience * task_utility + (1|id) + age,
+  z_responses_rt ~ z_rpd * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova(lmm)
 r2_nakagawa(lmm)
@@ -257,7 +254,7 @@ emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
 
 ## Model 8: RT and BPS ####
 lmm <- lmer(
-  responses_rt ~ z_pd_low * group * stimulus_salience * task_utility + (1|id) + age,
+  z_responses_rt ~ z_pd_low * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova(lmm)
 r2_nakagawa(lmm)
@@ -272,7 +269,7 @@ emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
 
 ## Model 9: RT and P3 amplitude ####
 lmm <- lmer(
-  responses_rt ~ z_P3_amplitude * group * stimulus_salience * task_utility + (1|id) + age,
+  z_responses_rt ~ z_P3_amplitude * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova(lmm)
 r2_nakagawa(lmm)
@@ -287,34 +284,19 @@ emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
 
 ### Post-hoc: P3 amplitude x group x stimulus_salience
 emt <- emtrends(lmm, ~ group * stimulus_salience, var = "z_P3_amplitude")
-summary(emt, infer = TRUE)
 pairs(emt, by = "group")
-pairs(emt, by = "stimulus_salience")
+contrast_groups <- pairs(emt, by = "stimulus_salience")
+confint(contrast_groups)
 
-### Post-hoc: P3 amplitude x stimulus_salience x task_utility
-emt <- emtrends(lmm, ~  stimulus_salience * task_utility, var = "z_P3_amplitude")
-summary(emt, infer = TRUE)
-pairs(emt, by = "stimulus_salience")
-pairs(emt, by = "task_utility")
-
-## Model 10: RT and MMN amplitude ####
+## Model 10: RT and P3 latency ####
 lmm <- lmer(
-  responses_rt ~ z_mmn_amplitude * group * stimulus_salience * task_utility + (1|id) + age,
+  z_responses_rt ~ z_P3_latency * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova(lmm)
 r2_nakagawa(lmm)
 
-### Post-hoc: stimulus_salience
-emm <- emmeans(lmm, ~ stimulus_salience)
-summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
-emmip(lmm, ~ stimulus_salience, linearg = list(linetype = "blank"), CIs = T)
-
-### Post-hoc: task_utility
-emm <- emmeans(lmm, ~ task_utility)
-summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRUE)
-emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
-
-### Post-hoc: group x task_utility
-emm <- emmeans(lmm, ~ task_utility * group)
-summary(contrast(emmeans(lmm, ~ group|task_utility), method = "pairwise"), infer = TRUE)
-emmip(lmm, ~ group | task_utility, linearg = list(linetype = "blank"), CIs = T)
+### Post-hoc: P3 latency x group x task_utility
+emt <- emtrends(lmm, ~ group * task_utility, var = "z_P3_latency")
+emt
+contrast_groups <- pairs(emt, by = "task_utility")
+confint(contrast_groups)

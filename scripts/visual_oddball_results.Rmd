@@ -95,48 +95,6 @@ r2_nakagawa(lmm)
 emtrends(lmm, ~ age, var = "age")
 ```
 
-### MMN Amplitude
-Age has an effect on MMN amplitude: MMN amplitude increases with age.
-```{r, warning=FALSE}
-lmm <- lmer(
-  z_mmn_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
-  data = et_erp_condition)
-anova_table <- anova(lmm)
-anova_table <- anova_table %>%
-  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
-anova_table <- anova_table %>%
-  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
-kable(anova_table, escape = FALSE) %>%
-  kable_styling("striped", full_width = FALSE) %>%
-  row_spec(
-    row = which(anova_table$`Pr(>F)` < 0.05),
-    color = "black",
-    background = "rgba(0,0,255,0.1)")
-r2_nakagawa(lmm)
-
-emtrends(lmm, ~ age, var = "age")
-```
-
-### MMN Latency
-No significant effects of possible covariates on MMN latency
-```{r, warning=FALSE}
-lmm <- lmer(
-  z_mmn_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
-  data = et_erp_condition)
-anova_table <- anova(lmm)
-anova_table <- anova_table %>%
-  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
-anova_table <- anova_table %>%
-  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
-kable(anova_table, escape = FALSE) %>%
-  kable_styling("striped", full_width = FALSE) %>%
-  row_spec(
-    row = which(anova_table$`Pr(>F)` < 0.05),
-    color = "black",
-    background = "rgba(0,0,255,0.1)")
-r2_nakagawa(lmm)
-```
-
 ### P3 Amplitude
 No significant effects of possible covariates on P3 amplitude
 ```{r, warning=FALSE}
@@ -177,11 +135,11 @@ kable(anova_table, escape = FALSE) %>%
 r2_nakagawa(lmm)
 ```
 
-# Condition level
+# Main Models
 ## SEPR
 ```{r, warning=FALSE}
 lmm <- lmer(
-  z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
+  z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova_table <- anova(lmm)
 anova_table <- anova_table %>%
@@ -209,13 +167,6 @@ summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
     Pupil Response
   </figcaption>
 </figure>
-
-
-### Post-hoc: group
-ASD shows a significantly smaller SEPR to oddballs than the CON group.
-```{r, warning=FALSE}
-summary(contrast(emmeans(lmm, ~ group), method = "pairwise"), infer = TRUE)
-```
 
 ### Post-hoc: stimulus_salience
 A higher stimulus salience elicits a greater SEPR than a lower salience.
@@ -259,7 +210,7 @@ summary(interaction_contrast, infer = TRUE)
 ## BPS
 ```{r, warning=FALSE}
 lmm <- lmer(
-  z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
+  z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova_table <- anova(lmm)
 anova_table <- anova_table %>%
@@ -299,7 +250,7 @@ summary(interaction_contrast, infer = TRUE)
 ## P3 amplitude
 ```{r, warning=FALSE}
 lmm <- lmer(
-  z_P3_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
+  z_P3_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova_table <- anova(lmm)
 anova_table <- anova_table %>%
@@ -395,7 +346,7 @@ summary(interaction_contrast, infer = TRUE)
 ## P3 latency
 ```{r, warning=FALSE}
 lmm <- lmer(
-  z_P3_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
+  z_P3_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova_table <- anova(lmm)
 anova_table <- anova_table %>%
@@ -449,7 +400,7 @@ summary(interaction_contrast, infer = TRUE)
 ## MMN amplitude ####
 ```{r, warning=FALSE}
 lmm <- lmer(
-  z_mmn_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
+  z_mmn_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova_table <- anova(lmm)
 anova_table <- anova_table %>%
@@ -493,47 +444,12 @@ summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 
 </div>
 
-## MMN latency ####
-```{r, warning=FALSE}
-lmm <- lmer(
-  z_mmn_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age,
-  data = et_erp_condition)
-anova_table <- anova(lmm)
-anova_table <- anova_table %>%
-  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
-anova_table <- anova_table %>%
-  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
-kable(anova_table, escape = FALSE) %>%
-  kable_styling("striped", full_width = FALSE) %>%
-  row_spec(
-    row = which(anova_table$`Pr(>F)` < 0.05),
-    color = "black",
-    background = "rgba(0,0,255,0.1)")
-r2_nakagawa(lmm)
-```
 
-### Post-hoc: stimulus_salience
-A higher stimulus salience elicits a longer MMN latency.
-```{r, warning=FALSE}
-summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
-```
-
-### Post-hoc: stimulus_salience x task_utility
-During low task utility, stimulus salience prolongs MMN latency. 
-```{r, warning=FALSE}
-emm <- emmeans(lmm, ~ stimulus_salience * task_utility)
-plot(emm)
-stimulus_salience_diff <- contrast(emm, method = "pairwise", by = "task_utility")
-summary(stimulus_salience_diff, infer = TRUE)
-interaction_contrast <- contrast(emm, interaction = list(
-  task_utility = "pairwise", stimulus_salience = "pairwise"))
-summary(interaction_contrast, infer = TRUE)
-```
-
+# Reaction time
 ## RT and SEPR
 ```{r, warning=FALSE}
 lmm <- lmer(
-  responses_rt ~ z_rpd * group * stimulus_salience * task_utility + (1|id) + age,
+  z_responses_rt ~ z_rpd * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova_table <- anova(lmm)
 anova_table <- anova_table %>%
@@ -574,7 +490,7 @@ emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
 ## RT and BPS
 ```{r, warning=FALSE}
 lmm <- lmer(
-  responses_rt ~ z_pd_low * group * stimulus_salience * task_utility + (1|id) + age,
+  z_responses_rt ~ z_pd_low * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova_table <- anova(lmm)
 anova_table <- anova_table %>%
@@ -605,7 +521,7 @@ emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
 ## RT and P3 amplitude
 ```{r, warning=FALSE}
 lmm <- lmer(
-  responses_rt ~ z_P3_amplitude * group * stimulus_salience * task_utility + (1|id) + age,
+  z_responses_rt ~ z_P3_amplitude * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova_table <- anova(lmm)
 anova_table <- anova_table %>%
@@ -636,31 +552,19 @@ emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
 ```
 
 ### Post-hoc: P3 amplitude x group x stimulus_salience
-Does the relationship between P3 amplitude and RT change when salience changes, within groups?
-Yes. The ASD group shows faster reaction times in the low salience condition than under high salience.
-
 Does the association between P3 amplitude and reaction time differ between groups?
 Yes. Similar association under high stimulus salience (higher P3 amplitude predicts longer reaction times) but under low stimulus salience this association significantly differ between ASD and CON. In CON, reaction times get slower but in ASD reaction times get faster with increasing P3 amplitude.
 ```{r, warning=FALSE}
 emt <- emtrends(lmm, ~ group * stimulus_salience, var = "z_P3_amplitude")
-summary(emt, infer = TRUE)
-pairs(emt, by = "group")
-pairs(emt, by = "stimulus_salience")
+contrast_groups <- pairs(emt, by = "stimulus_salience")
+contrast_groups
+confint(contrast_groups)
 ```
 
-### Post-hoc: P3 amplitude x stimulus_salience x task_utility
-Under low task utility, the P3–RT relationship differs by stimulus salience: When stimulus salience is low, increasing P3 amplitude is associated with faster reaction times.
-```{r, warning=FALSE}
-emt <- emtrends(lmm, ~  stimulus_salience * task_utility, var = "z_P3_amplitude")
-summary(emt, infer = TRUE)
-pairs(emt, by = "stimulus_salience")
-pairs(emt, by = "task_utility")
-```
-
-## RT and MMN amplitude
+## RT and P3 latency
 ```{r, warning=FALSE}
 lmm <- lmer(
-  responses_rt ~ z_mmn_amplitude * group * stimulus_salience * task_utility + (1|id) + age,
+  z_responses_rt ~ z_P3_latency * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova_table <- anova(lmm)
 anova_table <- anova_table %>%
@@ -677,23 +581,25 @@ r2_nakagawa(lmm)
 ```
 
 ### Post-hoc: stimulus_salience
-The association between MMN amplitude and reaction time varies with stimulus_salience with slower reaction times at low salience level. 
+A higher stimulus_salience is associated with faster reaction times
 ```{r, warning=FALSE}
-emm <- emmeans(lmm, ~ stimulus_salience)
 summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
+emmip(lmm, ~ stimulus_salience, linearg = list(linetype = "blank"), CIs = T)
 ```
 
 ### Post-hoc: task_utility
-The association between MMN amplitude and reaction time varies with task_utility with slower reaction times at low task utility level. 
+A higher task_utility is associated with faster reaction times.
 ```{r, warning=FALSE}
-emm <- emmeans(lmm, ~ task_utility)
 summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRUE)
+emmip(lmm, ~ task_utility, linearg = list(linetype = "blank"), CIs = T)
 ```
 
-### Post-hoc: group x task_utility
-Under low task_utility, the MHC group exhibits longer RT than the CON group. 
+### Post-hoc: P3 latency x group x task_utility
+During low task utility, the ASD group exhibits faster RT than the CON group.
 ```{r, warning=FALSE}
-emm <- emmeans(lmm, ~ task_utility * group)
-summary(contrast(emmeans(lmm, ~ group|task_utility), method = "pairwise"), infer = TRUE)
-emmip(lmm, ~ group | task_utility, linearg = list(linetype = "blank"), CIs = T)
+emt <- emtrends(lmm, ~ group * task_utility, var = "z_P3_latency")
+emt
+contrast_groups <- pairs(emt, by = "task_utility")
+contrast_groups
+confint(contrast_groups)
 ```
