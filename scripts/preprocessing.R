@@ -234,8 +234,7 @@ fun_blink_cor <- function(
   repets[end_seq] <- 1
   # Data in blink interval is replaced with Na.
   signal[repets == 1] <- NA
-  return(signal)
-}
+  return(signal)}
 
 func_pd_preprocess <- function(x) {
   left_diameter <- x$left_pupil_measure1
@@ -776,8 +775,9 @@ ET_only_oddball_phases <- df_trial %>%
 
 ### Keep only reaction times between 200-1500 ms since trial start stimulus onset in oddball trials
 ET_only_oddball_phases$rt_before <- ET_only_oddball_phases$responses_rt
-n_before <- sum(!is.na(ET_only_oddball_phases$rt_before))
+n_before <- sum(!is.na(ET_only_oddball_phases$rt_before)) # before applied exclusion criteria
 
+# reaction time exclusion criteria:
 n_not_oddball <- sum(!(ET_only_oddball_phases$trial == "oddball") & !is.na(ET_only_oddball_phases$rt_before))
 n_too_low     <- sum(ET_only_oddball_phases$rt_before < 200 & !is.na(ET_only_oddball_phases$rt_before))
 n_too_high    <- sum(ET_only_oddball_phases$rt_before > 1500 & !is.na(ET_only_oddball_phases$rt_before))
@@ -787,7 +787,7 @@ ET_only_oddball_phases$responses_rt <- ifelse(
     ET_only_oddball_phases$rt_before >= 200 &
     ET_only_oddball_phases$rt_before <= 1500,
   ET_only_oddball_phases$rt_before, NA)
-n_after <- sum(!is.na(ET_only_oddball_phases$responses_rt))
+n_after <- sum(!is.na(ET_only_oddball_phases$responses_rt)) # after applied exclusion criteria
 
 summary_table <- data.frame(
   Condition = c("Non-NA before filtering",
@@ -839,7 +839,6 @@ df <- df %>%
     merged_sample_description %>%
       select(id, group),
     by = "id")
-
 
 saveRDS(df,file=paste0(output_path,'/preprocessed_df.rds'))
 
@@ -951,3 +950,9 @@ et_erp_condition$z_P3_amplitude <- as.numeric(scale(et_erp_condition$P3_amplitud
 et_erp_condition$z_responses_rt <- as.numeric(scale(et_erp_condition$responses_rt))
 
 saveRDS(et_erp_condition,file=paste0(output_path,'/et_erp_condition_for_analysis.rds'))
+
+## Clean up: Remove saved DRata objects in output folder
+file.remove("output/large_object_df.RData")
+file.remove("output/large_object_df_list.RData")
+file.remove("output/large_object_list_split_trial.RData")
+file.remove("output/large_object_df_trial.RData")
