@@ -26,6 +26,11 @@ knitr::opts_chunk$set(warning = FALSE, message = FALSE)
 library(here) # Consistent paths from working dir, Rproj not required
 library(ggplot2)
 library(dplyr)
+library(cowplot)
+library(tidyr)
+library(knitr)
+library(kableExtra)
+library(moments)
 
 # Paths
 pupil_path <- here("data", "pupillometry")
@@ -37,8 +42,8 @@ output_path <- here("output")
 # data frame
 ```{r, warning = FALSE}
 # Read preprocessed data
-df_trial <- readRDS(paste0(output_path,'/preprocessed_visual_ETdata_trial_structure.rds'))
-df <- readRDS(paste0(output_path,'/preprocessed_visual_ETdata_trial_pupildata_structure.rds'))
+df_trial <- readRDS(paste0(output_path,'/preprocessed_df_trial.rds'))
+df <- readRDS(paste0(output_path,'/preprocessed_df.rds'))
 colnames(df_trial)
 ```
 
@@ -80,8 +85,8 @@ ggplot(df_trial_only_oddball, aes(x = ISI_duration)) +
   geom_histogram(binwidth = 20,
                  fill = "steelblue", color = "black") +
   geom_vline(xintercept = c(2250, 2500), color = "red", linetype = "dashed", size = 1) +
-  annotate("text", x = 2250, y = Inf, label = "lower value", vjust = 2, color = "red", size = 3.5) +
-  annotate("text", x = 2500, y = Inf, label = "upper value", vjust = 2, color = "red", size = 3.5) +
+  annotate("text", x = 2250, y = Inf, label = "lower cut-off", vjust = 2, color = "red", size = 3.5) +
+  annotate("text", x = 2500, y = Inf, label = "upper cut-off", vjust = 2, color = "red", size = 3.5) +
   scale_x_continuous(limits = c(2200, 3000)) +
   labs(title = "Histogram of jittered ISI",
        x = "Interstimulus Interval [ms]",
@@ -98,20 +103,87 @@ df_trial_only_oddball <- df_trial %>%
 
 percentage_in_range <- df_trial_only_oddball %>%
   summarise(
-    percent = mean(responses_rt >= 300 & responses_rt <= 800, na.rm = TRUE) * 100
+    percent = mean(responses_rt >= 200 & responses_rt <= 1500, na.rm = TRUE) * 100
   ) %>% pull(percent)
-cat(sprintf("Trials with reaction time between 300 and 800 ms: %.2f%%\n", percentage_in_range))
+cat(sprintf("Trials with reaction time between 200 and 1500 ms: %.2f%%\n", percentage_in_range))
 
 ggplot(df_trial_only_oddball, aes(x = responses_rt)) +
   geom_histogram(binwidth = 30,
                  fill = "steelblue", color = "black") +
-  geom_vline(xintercept = c(300, 800), color = "red", linetype = "dashed", linewidth = 1) +
-  annotate("text", x = 300, y = 150, label = "lower value", color = "red", vjust = -0.5) +
-  annotate("text", x = 800, y = 150, label = "upper value", color = "red", vjust = -0.5) +
+  geom_vline(xintercept = c(200, 1500), color = "red", linetype = "dashed", linewidth = 1) +
+  annotate("text", x = 200, y = 150, label = "lower cut-off", color = "red", vjust = -0.5) +
+  annotate("text", x = 1500, y = 150, label = "upper cut-off", color = "red", vjust = -0.5) +
   scale_x_continuous(limits = c(0, 2000)) +
   labs(title = "Histogram of Reaction Time",
        x = "Interstimulus Interval [ms]",
        y = "Count")
+```
+
+# pupil data distribution
+```{r, warning = FALSE}
+df_trial_only_oddball <- df_trial %>%
+  filter(grepl("oddball_", phase) & !grepl("practoddball_", phase))
+
+ggplot(df_trial_only_oddball, aes(x = pd_high)) +
+  geom_histogram(binwidth = 0.05, fill = "steelblue", color = "black", na.rm = TRUE) +
+  labs(title = "Histogram of Pupil Diameter (500-1500 ms)",
+       x = "Pupil Diameter",
+       y = "Count")
+summary_stats <- df_trial_only_oddball %>%
+  summarise(
+    Mean      = mean(pd_high, na.rm = TRUE),
+    Median    = median(pd_high, na.rm = TRUE),
+    SD        = sd(pd_high, na.rm = TRUE),
+    SE        = sd(pd_high, na.rm = TRUE) / sqrt(sum(!is.na(pd_high))),
+    Min       = min(pd_high, na.rm = TRUE),
+    Q1        = quantile(pd_high, 0.25, na.rm = TRUE),
+    Q3        = quantile(pd_high, 0.75, na.rm = TRUE),
+    Max       = max(pd_high, na.rm = TRUE),
+    IQR       = IQR(pd_high, na.rm = TRUE),
+    MAD       = mad(pd_high, na.rm = TRUE),
+    Skewness  = skewness(pd_high, na.rm = TRUE),
+    Kurtosis  = kurtosis(pd_high, na.rm = TRUE),
+    N         = sum(!is.na(pd_high))) %>%
+  pivot_longer(everything(),
+               names_to = "Statistic",
+               values_to = "Value")
+summary_stats %>%
+  kable(caption = "Descriptive Statistics for pd_high",
+        digits = 2,
+        col.names = c("Statistic", "Value")) %>%
+  kable_styling(full_width = FALSE,
+                bootstrap_options = c("striped", "hover"))
+
+ggplot(df_trial_only_oddball, aes(x = pd_low)) +
+  geom_histogram(binwidth = 0.05, fill = "steelblue", color = "black", na.rm = TRUE) +
+  labs(title = "Histogram of Pupil Diameter (0-250)",
+       x = "Pupil Diameter",
+       y = "Count")
+
+summary_stats_low <- df_trial_only_oddball %>%
+  summarise(
+    Mean      = mean(pd_low, na.rm = TRUE),
+    Median    = median(pd_low, na.rm = TRUE),
+    SD        = sd(pd_low, na.rm = TRUE),
+    SE        = sd(pd_low, na.rm = TRUE) / sqrt(sum(!is.na(pd_low))),
+    Min       = min(pd_low, na.rm = TRUE),
+    Q1        = quantile(pd_low, 0.25, na.rm = TRUE),
+    Q3        = quantile(pd_low, 0.75, na.rm = TRUE),
+    Max       = max(pd_low, na.rm = TRUE),
+    IQR       = IQR(pd_low, na.rm = TRUE),
+    MAD       = mad(pd_low, na.rm = TRUE),
+    Skewness  = skewness(pd_low, na.rm = TRUE),
+    Kurtosis  = kurtosis(pd_low, na.rm = TRUE),
+    N         = sum(!is.na(pd_low))) %>%
+  pivot_longer(everything(),
+               names_to = "Statistic",
+               values_to = "Value")
+summary_stats_low %>%
+  kable(caption = "Descriptive Statistics for pd_low",
+        digits = 2,
+        col.names = c("Statistic", "Value")) %>%
+  kable_styling(full_width = FALSE,
+                bootstrap_options = c("striped", "hover"))
 ```
 
 # pupil response
@@ -132,7 +204,7 @@ df_sampled <- df_oddball %>% # sampled for practicability
   slice_sample(n = 17550460) %>% # 25%
   ungroup()
 
-ggplot(
+pupil_plot <- ggplot(
   df_sampled,
   aes(x = ts_trial,
       y = rpd,
@@ -142,9 +214,101 @@ ggplot(
     alpha = 0.3) +
   labs(
     x = "trial duration [s]",
-    y = "rpd = pd_high - pd_low",
-    title = "Oddball Effect on Pupillary Response Across Conditions") +
-  scale_color_manual(values = c("oddball" = "red", "standard" = "black"))
+    y = "standardized pupil response [z]") +
+  scale_color_manual(values = c("oddball" = "red", "standard" = "black")) +
+  theme(legend.position = "none") +
+  theme_bw() +
+    theme(axis.text.x = element_text(face = "bold", size = 14),
+        axis.text.y = element_text(face = "bold", size = 14),
+        axis.title.x = element_text(face = "bold", size = 16),
+        axis.title.y = element_text(face = "bold", size = 16))
+
+pupil_plot
+
+ggsave(here("output", "pupil_plot.tiff"), pupil_plot, width = 7, height = 5, dpi = 300)
+ggsave(here("output", "pupil_plot.pdf"), pupil_plot, width = 7, height = 5)
+
+legend_plot <- ggplot(
+    df_sampled,
+    aes(x = ts_trial, y = rpd, color = trial)) + 
+    geom_smooth(se = TRUE, alpha = 0.3, linewidth = 1) +
+    scale_color_manual(values = c("oddball" = "red", "standard" = "black")) +
+    theme_minimal() +
+    theme(
+        legend.title = element_text(face = "bold", size = 14),
+        legend.text = element_text(face = "bold", size = 12),
+        legend.position = "right",
+        legend.direction = "horizontal")
+
+legend_only <- get_legend(legend_plot) # legend horizontally
+
+tiff(here("output", "legend_plot.tiff"), width = 3, height = 2, units = "in", res = 300)
+grid::grid.draw(legend_only)
+
+pdf(here("output", "legend_plot.pdf"), width = 3, height = 2)
+grid::grid.draw(legend_only)
+```
+
+## Plot for BPS Stimulus Effect (0-250 ms) 
+```{r, warning = FALSE}
+set.seed(42)  # for reproducibility
+
+df_oddball <- df %>%
+  filter(grepl("oddball_", phase) & !grepl("practoddball_", phase))
+
+df_sampled <- df_oddball %>% # sampled for practicability
+  filter(
+    ts_trial < 0.250,
+    is.finite(ts_trial),
+    is.finite(rpd),
+    trial %in% c("oddball", "standard")) %>%
+  group_by(trial) %>%
+  slice_sample(n = 17550460) %>% # 25%
+  ungroup()
+
+pupil_plot <- ggplot(
+  df_sampled,
+  aes(x = ts_trial,
+      y = rpd,
+      color = trial)) + 
+  geom_smooth(
+    se = TRUE,
+    alpha = 0.3) +
+  labs(
+    x = "trial duration [s]",
+    y = "standardized pupil baseline [z]") +
+  scale_color_manual(values = c("oddball" = "red", "standard" = "black")) +
+  theme(legend.position = "none") +
+  theme_bw() +
+    theme(axis.text.x = element_text(face = "bold", size = 14),
+        axis.text.y = element_text(face = "bold", size = 14),
+        axis.title.x = element_text(face = "bold", size = 16),
+        axis.title.y = element_text(face = "bold", size = 16))
+
+pupil_plot
+
+ggsave(here("output", "pupil_baselineplot.tiff"), pupil_plot, width = 7, height = 5, dpi = 300)
+ggsave(here("output", "pupil_baselineplot.pdf"), pupil_plot, width = 7, height = 5)
+
+# Create a plot just for the legend
+legend_plot <- ggplot(
+    df_sampled,
+    aes(x = ts_trial, y = rpd, color = trial)) + 
+    geom_smooth(se = TRUE, alpha = 0.3, linewidth = 1) +  # use linewidth instead of size
+    scale_color_manual(values = c("oddball" = "red", "standard" = "black")) +
+    theme_minimal() +
+    theme(
+        legend.title = element_text(face = "bold", size = 14),
+        legend.text = element_text(face = "bold", size = 12),
+        legend.position = "right")
+
+legend_only <- get_legend(legend_plot) # legend vertically
+
+tiff(here("output", "legend_plot.tiff"), width = 3, height = 2, units = "in", res = 300)
+grid::grid.draw(legend_only)
+
+pdf(here("output", "legend_plot.pdf"), width = 3, height = 2)
+grid::grid.draw(legend_only)
 ```
 
 ## oddball effect by condition
@@ -171,13 +335,53 @@ ggplot(
         x = "trial duration [s]",
         y = "rpd = pd_high - pd_low",
         title = "Oddball Effect on Pupillary Response (0–1750 ms)",
-        color = "Trial Type"
-    ) +
+        color = "Trial Type") +
     scale_color_manual(values = c("oddball" = "red", "standard" = "black")) +
     facet_grid(
         stimulus_salience ~ task_utility,
-        labeller = label_both
-    )
+        labeller = label_both)
+```
+
+## oddball effect by group
+```{r, warning = FALSE}
+df_oddball <- df %>%
+    filter(grepl("oddball_", phase) & !grepl("practoddball_", phase))
+df_sampled <- df_oddball %>% 
+    filter(
+        ts_trial < 1.75,
+        is.finite(ts_trial),
+        is.finite(rpd),
+        trial %in% c("oddball", "standard")
+    ) %>% 
+    group_by(trial) %>% 
+    slice_sample(n = 17550460) %>%
+    ungroup()
+group_diff_pupil_plot <- ggplot(
+    df_sampled,
+    aes(x = ts_trial,
+        y = rpd,
+        color = trial)) +
+    geom_smooth(se = TRUE, alpha = 0.3) +
+  geom_hline(yintercept = 0.1, linetype = "dashed", color = "grey50") +
+    labs(
+        x = "trial duration [s]",
+        y = "standardized pupil response [z]",
+        color = "Trial Type") +
+    scale_color_manual(values = c("oddball" = "red", "standard" = "black")) +
+    facet_wrap(~ group, ncol = 1) +
+    theme_bw() +
+    theme(
+        legend.title = element_text(face = "bold", size = 14),
+        legend.text = element_text(face = "bold", size = 12),
+        axis.text.y = element_text(face = "bold", size = 14),
+        axis.title.y = element_text(face = "bold", size = 16),
+        axis.title.x = element_text(face = "bold", size = 16),
+        axis.text.x = element_text(face = "bold", size = 14))
+
+group_diff_pupil_plot
+
+ggsave(here("output", "group_diff_pupil.tiff"), group_diff_pupil_plot, width = 5, height = 9, dpi = 300)
+ggsave(here("output", "group_diff_pupil.pdf"), group_diff_pupil_plot, width = 5, height = 9)
 ```
 
 ## manipulation effects
@@ -202,7 +406,7 @@ df_plot <- df_oddball %>%
   slice_sample(n = 175504) %>%
   ungroup()
 
-ggplot(
+pupil_by_condition <- ggplot(
   df_plot,
   aes(x = ts_trial,
       y = rpd,
@@ -216,7 +420,7 @@ ggplot(
     alpha = 0.3) +
   labs(
     x = "trial duration [s]",
-    y = "rpd: pd_high - pd_low",
+    y = "standardized pupil response [z]",
     title = "Manipulation Effects on Pupil Response",
     color = "Condition"
   ) +
@@ -224,5 +428,19 @@ ggplot(
     "salience = high, utility = high" = "red",
     "salience = high, utility = low" = "blue",
     "salience = low, utility = high" = "green",
-    "salience = low, utility = low" = "purple"))
+    "salience = low, utility = low" = "purple")) +
+      theme_minimal() +
+  theme_bw() +
+  theme(
+    legend.title = element_text(face = "bold", size = 14),
+    legend.text = element_text(face = "bold", size = 12),
+    axis.text.y = element_text(face = "bold", size = 14),
+    axis.title.y = element_text(face = "bold", size = 16),
+    axis.title.x = element_text(face = "bold", size = 16),
+    axis.text.x = element_text(face = "bold", size = 14))
+
+pupil_by_condition
+
+ggsave(here("output", "pupil_by_condition_plot.tiff"), pupil_by_condition, width = 9, height = 5, dpi = 300)
+ggsave(here("output", "pupil_by_condition_plot.pdf"), pupil_by_condition, width = 9, height = 5)
 ```
