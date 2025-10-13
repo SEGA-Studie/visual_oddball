@@ -21,21 +21,23 @@ library(emmeans) # post-hoc tests
 setwd(here::here())
 
 # Paths
-pupil_path <- here("data", "pupillometry")
-eeg_path <- here("data", "eeg")
-task_data_path <- here("data", "task_data")
-output_path <- here("output")
+if (Sys.info()["sysname"] == "Darwin") {
+  pupil_path <- here("data", "pupillometry")
+  eeg_path <- here("data", "eeg")
+  task_data_path <- here("data", "task_data")
+  output_path <- here("output")}
 
 ## Read preprocessed data ####
 sample_table <- readRDS(paste0(output_path,'/sample_table.rds'))
 et_erp_condition <- readRDS(paste0(output_path,'/et_erp_condition_for_analysis.rds'))
+et_erp_trial <- readRDS(paste0(output_path,'/preprocessed_df_trial.rds'))
 
 ## Sample description table ####
 sample_description_table <- kable(sample_table, caption = "Sample description", digits = 4) %>%
   kable_classic(full_width = F, html_font = "Cambria") %>% kable_styling
 sample_description_table
 
-## Models: Covariates ####
+## Covariates Models ####
 lmm <- lmer(
   z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
   data = et_erp_condition)
@@ -90,12 +92,20 @@ summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 
 ## Post-hoc: stimulus_salience
 summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
+emm <- emmeans(lmm, ~ stimulus_salience)
+contr <- contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise")
+confint(contr)
 
 ## Post-hoc: task_utility
 summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRUE)
+emm <- emmeans(lmm, ~ task_utility)
+contr <- contrast(emmeans(lmm, ~ task_utility), method = "pairwise")
+confint(contr)
 
 ## Post-hoc: stimulus x group
 emm <- emmeans(lmm, ~ group * stimulus)
+contr <- contrast(emmeans(lmm, ~ stimulus | group), method = "pairwise")
+confint(contr)
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
@@ -105,6 +115,7 @@ emm <- emmeans(lmm, ~ stimulus * stimulus_salience)
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
+summary(contrast(emmeans(lmm, ~ stimulus_salience|stimulus), metho = "pairwise", infer = TRUE))
 
 ## Post-hoc: stimulus x task_utility
 emm <- emmeans(lmm, ~ stimulus * task_utility)
@@ -120,10 +131,12 @@ anova(lmm)
 r2_nakagawa(lmm)
 
 ## Post-hoc: stimulus
+emm <- emmeans(lmm, ~ stimulus)
 summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 
 ## Post-hoc: stimulus_salience
 summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
+summary(contrast(emmeans(lmm, ~ stimulus_salience|stimulus), method = "pairwise"), infer = TRUE) # additional for BPS-perceptual argumentation
 
 ## Post-hoc: group x stimulus_salience
 emm <- emmeans(lmm, ~ group * stimulus_salience)
@@ -153,6 +166,8 @@ summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRU
 
 ### Post-hoc: stimulus x group
 emm <- emmeans(lmm, ~ group * stimulus)
+contr <- contrast(emmeans(lmm, ~ stimulus | group), method = "pairwise")
+confint(contr)
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
