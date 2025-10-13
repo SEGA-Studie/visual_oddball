@@ -607,7 +607,7 @@ colnames(con_description) <- "CON"
 mhc_description <- fun_return_descriptives("MHC")
 colnames(mhc_description) <- "MHC"
 
-## p-values for descriptive statistics
+# p-values for descriptive statistics
 age_anova <- aov(age ~ group, data = merged_sample_description)
 age_anova_p <- summary(age_anova)[[1]][["Pr(>F)"]][[1]]
 gender_chi2 <- chisq.test(merged_sample_description$Geschlecht_Index, merged_sample_description$group)
@@ -649,9 +649,73 @@ p_value <- sapply(p_values, function(p) {
     round(p, 3)
   }})
 
-sample_table <- cbind(asd_description, con_description, mhc_description, p_value)
+# Define the group pairs
+groups <- c("ASD", "CON", "MHC")
+pairwise_combinations <- combn(groups, 2, simplify = FALSE)
+pair_names <- sapply(pairwise_combinations, function(x) paste(x, collapse = "_vs_"))
+
+# Chi-squared test for categorical variable Geschlecht_Index
+chi_sq_results <- list()
+for (pair in pairwise_combinations) {
+  subset_data <- droplevels(merged_sample_description[merged_sample_description$group %in% pair, ])
+  tab <- table(subset_data$Geschlecht_Index, subset_data$group)
+  # Convert to numeric matrix
+  tab_matrix <- as.matrix(tab)
+  # Run chi-squared test
+  test <- chisq.test(tab_matrix)
+  # Store result
+  chi_sq_results[[paste(pair, collapse = "_vs_")]] <- test}
+# P-values only
+chi_sq_row <- sapply(chi_sq_results, function(x) x$p.value)
+
+# List of continuous variables
+variables <- c(
+  "age",
+  "SRS_Gesamtwert_N_k_RW",
+  "CBCL_T_GES",
+  "FSK_ges",
+  "YSR_T_GES",
+  "SP2_Eltern_RW_Visuell",
+  "iq_verbal_estimate",
+  "iq_nonverbal_estimate")
+
+# Function for t-test p-values
+get_pvalues <- function(var_name) {
+  sapply(pairwise_combinations, function(pair) {
+    subset_data <- merged_sample_description[merged_sample_description$group %in% pair, ]
+    t.test(subset_data[[var_name]] ~ subset_data$group)$p.value})}
+
+# Compute all t-test p-values
+pvalue_table <- sapply(variables, get_pvalues)
+pvalue_table <- as.data.frame(t(pvalue_table))
+colnames(pvalue_table) <- pair_names
+
+# extra empty row for n
+empty_row <- rep(NA, ncol(pvalue_table))
+
+# Combine empty row, t-test + chi-sq
+p_group_comp <- rbind(n = empty_row, gender_f_m = chi_sq_row, pvalue_table)
+
+# Make p value format nicer
+format_p <- function(p) {
+  if (is.na(p)) {
+    return(NA)
+  } else if (p < 0.001) {
+    return("< 0.001")
+  } else if (p < 0.01) {
+    return("< 0.01")
+  } else if (p < 0.05) {
+    return("< 0.05")
+  } else {
+    return(format(round(p, 3), nsmall = 3, scientific = FALSE))}}
+p_group_comp_formatted <- as.data.frame(lapply(p_group_comp, function(col) sapply(col, format_p)))
+rownames(p_group_comp_formatted) <- rownames(p_group_comp)
+p_group_comp_formatted
+
+sample_table <- cbind(asd_description, con_description, mhc_description, p_value, p_group_comp_formatted)
+
 rownames(sample_table)[rownames(sample_table) == "gender_f_m"] <- "gender (f/m)"
-colnames(sample_table)[colnames(sample_table) == "p_value"] <- "p value"
+colnames(sample_table)[colnames(sample_table) == "p_value"] <- "Overall p value"
 
 saveRDS(sample_table,file=paste0(output_path,'/sample_table.rds'))
 
