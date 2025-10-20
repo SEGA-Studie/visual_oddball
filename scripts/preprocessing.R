@@ -42,13 +42,12 @@ data_files_et <- list.files(
   full.names = TRUE
 )
 
-# Data frame names are unique subject IDs from filenames
+# UDF: extracts subject ID for file naming
 extract_ids <- function(filename) {
   match <- regmatches(basename(filename),
                       regexpr("[0-9]{1,3}_",
                               basename(filename)))
-  gsub("_", "", match)  # Remove the underscore
-}
+  gsub("_", "", match)}
 
 list_et_data <- vector("list", length(data_files_et))
 names(list_et_data) <- sapply(data_files_et, extract_ids)
@@ -73,7 +72,6 @@ cols_to_keep_et <- c("logged_time",
                      "left_pupil_measure1",
                      "right_pupil_measure1")
 list_et_data <- lapply(list_et_data, function(df) {
-  # no error for non-existing column
   df[ , intersect(cols_to_keep_et, names(df)), drop = FALSE]
 })
 
@@ -82,7 +80,7 @@ data_files_task <- list.files(path = task_data_path, pattern = "\\.csv$",
                               full.names = TRUE)
 list_task_data <- lapply(data_files_task, read.csv)
 
-# Data frame names are unique subject IDs from filenames
+# Data frame names are unique subject IDs from file names
 extract_ids <- function(filename) {
   match <- regmatches(basename(filename),
                       regexpr("[0-9]{1,3}_",
@@ -119,19 +117,19 @@ common_names <- intersect(et_names, task_names)
 et_only <- setdiff(et_names, task_names)
 task_only <- setdiff(task_names, et_names)
 if (length(et_only) > 0) {
-  cat("Removed from list_et_data:\n")
+  cat("REMOVED THE FOLLOWING SUBJECTS FROM LIST_ET_DATA:\n")
   cat(paste0("  - ", et_only), sep = "\n")
   list_et_data <- list_et_data[common_names]
 }
 if (length(task_only) > 0) {
-  cat("Removed the followng subjects from list_task_data:\n")
+  cat("REMOVED THE FOLLOWING SUBJECTS FROM LIST_TASK_DATA:\n")
   cat(paste0("  - ", task_only), sep = "\n")
   list_task_data <- list_task_data[common_names]}
 
-## PUPIL PREPROCESSING ####
-## Merge pupil and task data
 df_trial <- plyr::rbind.fill(list_task_data)
 
+## MERGE EYE TRACKING AND TASK DATA ####
+# Goal:assign each eye-tracking row to the trial it belongs to based on timestamps.
 fun_merge_all_ids <- function(et_data, trial_data) {
   # Time variables: eye tracking (logged_time) + trial data (timestamp_exp)
   start_ts <- trial_data$timestamp_exp # trial start
@@ -170,6 +168,8 @@ df_list <- pbmapply(
 rm(list_task_data)
 rm(list_et_data)
 
+## PUPIL PREPROCESSING ####
+
 # Create variables "trial_index" + "trial_number"
 df_list <- pblapply(df_list, function(x) {
   # New variable trial_index (not unique for 3 baseline calibration trials and
@@ -177,7 +177,6 @@ df_list <- pblapply(df_list, function(x) {
   x$trial_index <- with(x, droplevels(interaction(
     .thisTrialN, .thisRepN, block_counter)))
   # New variable: trial_number
-  # 
   x$trial_number <- with(
     x, rep(seq_along(table(trial_index)),
            times = table(trial_index)))
@@ -185,10 +184,14 @@ df_list <- pblapply(df_list, function(x) {
 
 # Remove 3 preceding standards
 standards_index <- c("-1.0.6", "-1.0.8", "-1.0.10", "-1.0.12", "-1.0.15", "-1.0.17", "-1.0.19", "-1.0.21")
+any(df_list[[11]]$trial_index %in% standards_index) # check before exclusion (should return TRUE)
+nrow(df_list[[1]]) # check before exclusion
+standards_index <- c("-1.0.6", "-1.0.8", "-1.0.10", "-1.0.12", "-1.0.15", "-1.0.17", "-1.0.19", "-1.0.21")
 df_list <- pblapply(df_list, function(x) {
   x <- subset(x, ! trial_index %in% standards_index)
-  return(x)
-})
+  return(x)})
+any(df_list[[11]]$trial_index %in% standards_index) # check after exclusion (should return FALSE)
+nrow(df_list[[1]]) # check after exclusion
 
 # list of all trials of all subjects.
 # Each list element contains a df of trial data
@@ -455,8 +458,15 @@ df_trial$trial_index <- with(df_trial,
                              interaction(.thisTrialN, .thisRepN, block_counter))
 df_trial$merger_id <- interaction(df_trial$id, df_trial$trial_index)
 
-# table(df_trial$phase[df_trial$phase %in% paste0("oddball_", c("--", "-+", "+-", "++"))])
+table(df_trial$phase[df_trial$phase %in% paste0("oddball_", c("--", "-+", "+-", "++"))])
 df_trial <- merge(df_trial, df_et_trial, by = "merger_id", all.x = TRUE)
+
+# Exclude 3 preceding standard trials at block start in df_trial
+any(df_trial$trial_index %in% standards_index) # check before exclusion (should return TRUE)
+nrow(df_trial)  # check before exclusion
+df_trial <- df_trial[!df_trial$trial_index %in% standards_index, ]
+any(df_trial$trial_index %in% standards_index) # check after exclusion (should return FALSE)
+nrow(df_trial)  # check after exclusion
 
 #table(df_trial_merged$phase[df_trial_merged$phase %in% paste0("oddball_", c("--", "-+", "+-", "++"))])
 
@@ -485,9 +495,9 @@ df_trial$responses_rt <- df_trial$responses_rt * 1000 # in ms
 df_trial$id <- as.factor(df_trial$id)
 
 # Can be used to skip preprocessing and directly read data from .rds file:
-saveRDS(df_trial,file=paste0(output_path,'/preprocessed_df_trial.rds'))
+# saveRDS(df_trial,file=paste0(output_path,'/preprocessed_df_trial.rds'))
 
-## SAMPLE DESCRIPTION (IQ, AGE, GENDER, QUESTIONNAIRES) ####
+## DEMOGRAPHICS ####
 sample_description_data <- read_csv(here(
   "data", "sample_description", "checkliste.csv"),
   show_col_types = FALSE)
@@ -865,6 +875,7 @@ pdf("output/responses_rt_summary.pdf", width = 7, height = 5)
 grid.table(summary_table)
 dev.off()
 
+## CONDITION LEVEL ####
 # outcome variables averaged per condition
 ET_df <- ET_only_oddball_phases %>%
   group_by(id, phase, stimulus = trial) %>%
@@ -894,8 +905,7 @@ ET_df$stimulus <- as.factor(ET_df$stimulus)
 ET_df$task_utility <- as.factor(ET_df$task_utility)
 ET_df$stimulus_salience <- as.factor(ET_df$stimulus_salience)
 
-# saveRDS(ET_df,file=paste0(output_path,'/ET_df_for_analysis.rds'))
-
+## df FOR PUPIL PLOTS ####
 ## Add group to df
 load("output/large_object_df.RData")
 df <- df %>%
@@ -906,7 +916,7 @@ df <- df %>%
 
 saveRDS(df,file=paste0(output_path,'/preprocessed_df.rds'))
 
-## INCLUDE EEG DATA ####
+## READ EEG DATA ####
 data_files_eeg <- list.files(
   path = eeg_path,
   pattern = "\\.txt$",
@@ -996,7 +1006,7 @@ P3_reshaped <- P3_data %>%
     P3_latency = as.numeric(P3_latency),
     P3_amplitude = as.numeric(str_replace(P3_amplitude, ",", ".")))
 
-## Add EEG data to ET_df
+## Add EEG data to ET_df (condition level) ####
 et_erp_condition <- ET_df %>%
   left_join(
     mmn_reshaped %>%
@@ -1020,3 +1030,46 @@ file.remove("output/large_object_df.RData")
 file.remove("output/large_object_df_list.RData")
 file.remove("output/large_object_list_split_trial.RData")
 file.remove("output/large_object_df_trial.RData")
+
+## TRIAL LEVEL ####
+df_trial <- df_trial %>%
+  left_join(
+    merged_sample_description %>%
+      select(id, group, age, gender = Geschlecht_Index, iq_verbal_estimate, iq_nonverbal_estimate),
+    by = "id")
+
+# z-standardization
+df_trial$z_pd_low <- as.numeric(scale(df_trial$pd_low))
+df_trial$z_rpd <- as.numeric(scale(df_trial$rpd))
+
+# data types
+df_trial$phase <- as.factor(df_trial$phase)
+df_trial$stimulus_salience <- as.factor(df_trial$stimulus_salience)
+df_trial$task_utility <- as.factor(df_trial$task_utility)
+df_trial$trial <- as.factor(df_trial$trial)
+
+# df_trial_only_oddball_blocks = subset of df_trial with exclusively oddball phase
+nrow(df_trial) # check before filtering
+unique(df_trial$phase) # check before filtering (should incl. all phases, e. g. baseline, practoddball)
+df_trial_only_oddball_blocks <- df_trial %>%
+  filter(grepl("oddball_", phase) & !grepl("practoddball_", phase)) %>%
+  mutate(phase = droplevels(phase))
+nrow(df_trial_only_oddball_blocks) # check after filtering
+unique(df_trial_only_oddball_blocks$phase) # check after filtering (should only be oddball phases)
+table(df_trial_only_oddball_blocks$id) # check: should be 600 trials/id
+
+# rename trial -> stimulus + loose unused factor levels
+df_trial_only_oddball_blocks <- df_trial_only_oddball_blocks %>%
+  rename(stimulus = trial) %>%        # rename column
+  mutate(stimulus = droplevels(stimulus))  # drop unused factor levels
+
+# save data frame for trial-level analyses
+saveRDS(df_trial_only_oddball_blocks,file=paste0(output_path,'/df_trial_only_oddball_blocks.rds')) 
+
+
+
+
+
+
+
+
