@@ -11,12 +11,6 @@ output:
     theme: cerulean
     code_folding: hide
 ---
-<style>
-/* Bold second-level TOC items */
-.tocify-subheader {
-  font-weight: bold;
-}
-</style>
 
 ```{r setup, include = FALSE, warning = FALSE}
 knitr::opts_chunk$set(warning = FALSE, message = FALSE)
@@ -59,28 +53,28 @@ sample_description_table
 
 # Power Analysis
 ```{r, warning=FALSE}
-n_size <- 143 # sample size
-k_size <- 4 * 150 # number of trials
-subj <- factor(1:n_size) 
-trial_id <- 1:k_size
-condition <- c("stimulus_salience", "task_utility")
-group <- c("ASD", "MHC", "CON")
-subj_full <- rep(subj, k_size)
-trial_full <- rep(trial_id, each = n_size)
-condition_full <- rep(condition, each = k_size * n_size/2)
-group_full <- rep(group, k_size*n_size/3) # devided by 3 bec of 3 groups
-covars <- data.frame(
-  id = subj_full, trial=trial_full, condition=condition_full, group=group_full)
-fixed <- c(0.1, 0.2, 0.2, 0.2, 0.1, 0.1) # effect sizes for 6 effects (3 groups x 2 conditions)
-rand <- list(0.05) # random intercept
-res_sd <- 1.2 # residual standard deviation
-model <- makeLmer(
-  y ~ group*condition + (1|id), fixef=fixed, VarCorr=rand, sigma=res_sd, data=covars) # create model
-summary(model)
-
-power_interaction <- powerSim(model, nsim=10, test = fcompare(y ~ group + condition))
-power_curve_interaction <- powerCurve(model, test = fcompare(y ~ group + condition), along = "id")
-plot(power_curve_interaction)
+# n_size <- 143 # sample size
+# k_size <- 4 * 150 # number of trials
+# subj <- factor(1:n_size) 
+# trial_id <- 1:k_size
+# condition <- c("stimulus_salience", "task_utility")
+# group <- c("ASD", "MHC", "CON")
+# subj_full <- rep(subj, k_size)
+# trial_full <- rep(trial_id, each = n_size)
+# condition_full <- rep(condition, each = k_size * n_size/2)
+# group_full <- rep(group, k_size*n_size/3) # devided by 3 bec of 3 groups
+# covars <- data.frame(
+#   id = subj_full, trial=trial_full, condition=condition_full, group=group_full)
+# fixed <- c(0.1, 0.2, 0.2, 0.2, 0.1, 0.1) # effect sizes for 6 effects (3 groups x 2 conditions)
+# rand <- list(0.05) # random intercept
+# res_sd <- 1.2 # residual standard deviation
+# model <- makeLmer(
+#   y ~ group*condition + (1|id), fixef=fixed, VarCorr=rand, sigma=res_sd, data=covars) # create model
+# summary(model)
+# 
+# power_interaction <- powerSim(model, nsim=1000, test = fcompare(y ~ group + condition))
+# power_curve_interaction <- powerCurve(model, test = fcompare(y ~ group + condition), along = "id")
+# plot(power_curve_interaction)
 ```
 
 # Covariate Models
@@ -145,7 +139,6 @@ kable(anova_table, escape = FALSE) %>%
     background = "rgba(0,0,255,0.1)")
 r2_nakagawa(lmm)
 ```
-
 
 # Condition Level
 ## SEPR
@@ -422,8 +415,8 @@ summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 </div>
 
 
-# Reaction time
-## RT and SEPR
+# Reaction time (RT)
+## SEPR on RT
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_responses_rt ~ z_rpd * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -449,7 +442,7 @@ Increasing SEPR is associated with faster reaction times.
 summary(emtrends(lmm, ~ z_rpd, var = "z_rpd"), infer = T)
 ```
 
-## RT and BPS
+## BPS on RT
 No significant effect of BPS on reaction time (RT).
 ```{r, warning=FALSE}
 lmm <- lmer(
@@ -469,7 +462,7 @@ kable(anova_table, escape = FALSE) %>%
 r2_nakagawa(lmm)
 ```
 
-## RT and P3 amplitude
+## P3 amplitude on RT
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_responses_rt ~ z_P3_amplitude * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -560,21 +553,25 @@ summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 ```
 
 ### Post-hoc: group
+Overall stronger SEPR in CON compared to ASD and MHC group.
 ```{r, warning=FALSE}
 summary(contrast(emmeans(lmm, ~ group), method = "pairwise"), infer = TRUE)
 ```
 
 ### Post-hoc: stimulus_salience
+Across all stimuli, stronger SEPR during high stimulus salience.
 ```{r, warning=FALSE}
 summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
 ```
 
 ### Post-hoc: task_utility
+Across all stimuli, stronger SEPR during high task utility.
 ```{r, warning=FALSE}
 summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRUE)
 ```
 
 ### Post-hoc: stimulus x group
+Strongest oddball effect on CON, than MHC, and smallest oddball effect in the ASD group.
 ```{r, warning=FALSE}
 emm <- emmeans(lmm, ~ group * stimulus)
 contr <- contrast(emmeans(lmm, ~ stimulus | group), method = "pairwise")
@@ -585,6 +582,7 @@ summary(interaction_contrast, infer = TRUE)
 ```
 
 ### Post-hoc: stimulus x stimulus_salience
+High stimulus salience enhances the oddball effect across groups.
 ```{r, warning=FALSE}
 emm <- emmeans(lmm, ~ stimulus * stimulus_salience)
 interaction_contrast <- contrast(emm, interaction = list(
@@ -593,6 +591,7 @@ summary(interaction_contrast, infer = TRUE)
 ```
 
 ### Post-hoc: group x stimulus_salience
+Significant stronger effect of stimulus salience on SEPR in CON + ASD compared to MHC group.
 ```{r, warning=FALSE}
 emm <- emmeans(lmm, ~ group * stimulus_salience)
 contr <- contrast(emmeans(lmm, ~ stimulus_salience | group), method = "pairwise")
@@ -603,6 +602,7 @@ summary(interaction_contrast, infer = TRUE)
 ```
 
 ### Post-hoc: stimulus x task_utility
+High task utility enhances the oddball effect across groups.
 ```{r, warning=FALSE}
 emm <- emmeans(lmm, ~ stimulus * task_utility)
 interaction_contrast <- contrast(emm, interaction = list(
@@ -614,6 +614,7 @@ confint(contr)
 ```
 
 ### Post-hoc: group x task_utility
+Stronger task utility effect in both clinical groups than in the CON group.
 ```{r, warning=FALSE}
 emm <- emmeans(lmm, ~ group * task_utility)
 contr <- contrast(emmeans(lmm, ~ task_utility | group), method = "pairwise")
@@ -624,6 +625,7 @@ summary(interaction_contrast, infer = TRUE)
 ```
 
 ### Post-hoc: stimulus x group x stimulus_salience
+Stimulus salience enhances the oddball effect in the ASD group more than in the CON + MHC group. No significant difference between the effect of stimulus salience on the oddball effect between CON + MHC group.
 ```{r, warning=FALSE}
 emm <- emmeans(lmm, ~ group | stimulus | stimulus_salience)
 contrast(emm, method = "pairwise")
@@ -637,6 +639,7 @@ summary(interaction_contrast, infer = TRUE)
 ```
 
 ### Post-hoc: stimulus x group  task_utility
+Task utility enhances the oddball effect in the ASD group more than in the CON group, and in the MHC group more than in the CON group.No different effect of task utility on the oddball effect between CON and MHC.
 ```{r, warning=FALSE}
 emm <- emmeans(lmm, ~ group | stimulus | task_utility)
 contrast(emm, method = "pairwise")
