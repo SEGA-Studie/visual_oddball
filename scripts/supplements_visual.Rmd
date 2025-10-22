@@ -391,7 +391,9 @@ plot(power_curve_interaction)
 ```{r, warning=FALSE, results='asis'}
 print(power_interaction)
 ```
+
 \newpage
+
 ## Supplement 17: Data exclusion process
 ```{r, out.width='0.8\\linewidth', fig.align='left', fig.pos='H'}
 knitr::include_graphics("../bvanalyzer_graphics/data_exclusion.pdf")
