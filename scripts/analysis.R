@@ -416,6 +416,11 @@ interaction_contrast <- contrast(emm, interaction = list(
   stimulus_salience = "pairwise", group = "pairwise", stimulus = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
 
+emm <- emmeans(lmm, ~ group | stimulus | stimulus_salience)
+interaction_contrast <- contrast(emm, interaction = list(
+  stimulus_salience = "pairwise", stimulus = "pairwise"), by = "group")
+confint(interaction_contrast)
+
 ## Post-hoc: stimulus x group x task_utility
 emm <- emmeans(lmm, ~ group * task_utility * stimulus)
 interaction_contrast <- contrast(emm, interaction = list(
@@ -495,5 +500,15 @@ emm <- emmeans(lmm, ~ task_utility | stimulus_salience * group)
 contr <- contrast(emmeans(lmm, ~ task_utility | stimulus_salience * group), method = "pairwise")
 confint(contr)
 
+
+## Association: BPS-SEPR ####
+lmm <- lmer(
+  z_rpd ~ z_pd_low * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial)
+anova(lmm)
+r2_nakagawa(lmm)
+
+### Post-hoc: BPS
+summary(emtrends(lmm, ~ z_pd_low, var = "z_pd_low"), infer = T)
 
 

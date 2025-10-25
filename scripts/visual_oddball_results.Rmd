@@ -55,7 +55,7 @@ sample_description_table
 ```{r, warning=FALSE}
 # n_size <- 143 # sample size
 # k_size <- 4 * 150 # number of trials
-# subj <- factor(1:n_size) 
+# subj <- factor(1:n_size)
 # trial_id <- 1:k_size
 # condition <- c("stimulus_salience", "task_utility")
 # group <- c("ASD", "MHC", "CON")
@@ -241,16 +241,16 @@ r2_nakagawa(lmm)
 ```
 
 ### Post-hoc: stimulus
-BPS in standard trials in higher than in oddball trials.
+BPS in standard trials is higher than in oddball trials.
 ```{r, warning=FALSE}
 summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 ```
 
 ### Post-hoc: stimulus_salience
-BPs is higher in the high salience  compared to the low salience condition.
+BPS is higher in the high salience compared to the low salience condition.
 ```{r, warning=FALSE}
+emmeans(lmm, ~ stimulus_salience)
 summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
-summary(contrast(emmeans(lmm, ~ stimulus_salience|stimulus), method = "pairwise"), infer = TRUE) # additional for BPS-perceptual argumentation
 ```
 
 ### Post-hoc: group x stimulus_salience
@@ -553,8 +553,9 @@ summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 ```
 
 ### Post-hoc: group
-Overall stronger SEPR in CON compared to ASD and MHC group.
+Overall smaller SEPR in ASD compared to CON.
 ```{r, warning=FALSE}
+emmeans(lmm, ~ group)
 summary(contrast(emmeans(lmm, ~ group), method = "pairwise"), infer = TRUE)
 ```
 
@@ -591,7 +592,7 @@ summary(interaction_contrast, infer = TRUE)
 ```
 
 ### Post-hoc: group x stimulus_salience
-Significant stronger effect of stimulus salience on SEPR in CON + ASD compared to MHC group.
+Significant stronger effect of stimulus salience on SEPR in  ASD compared to MHC
 ```{r, warning=FALSE}
 emm <- emmeans(lmm, ~ group * stimulus_salience)
 contr <- contrast(emmeans(lmm, ~ stimulus_salience | group), method = "pairwise")
@@ -628,28 +629,28 @@ summary(interaction_contrast, infer = TRUE)
 Stimulus salience enhances the oddball effect in the ASD group more than in the CON + MHC group. No significant difference between the effect of stimulus salience on the oddball effect between CON + MHC group.
 ```{r, warning=FALSE}
 emm <- emmeans(lmm, ~ group | stimulus | stimulus_salience)
-contrast(emm, method = "pairwise")
-
-emm <- emmeans(lmm, ~ group * stimulus_salience * stimulus)
-contr <- contrast(emmeans(lmm, ~ stimulus_salience | group | stimulus), method = "pairwise")
-confint(contr)
 interaction_contrast <- contrast(emm, interaction = list(
-  stimulus_salience = "pairwise", group = "pairwise", stimulus = "pairwise"))
-summary(interaction_contrast, infer = TRUE)
+    stimulus_salience = "pairwise", stimulus = "pairwise"), by = "group")
+interaction_contrast
+confint(interaction_contrast)
 ```
 
-### Post-hoc: stimulus x group  task_utility
-Task utility enhances the oddball effect in the ASD group more than in the CON group, and in the MHC group more than in the CON group.No different effect of task utility on the oddball effect between CON and MHC.
+### Post-hoc: stimulus x group x task_utility
+Task utility enhances the oddball effect in the ASD group more than in the CON group, and in the MHC group more than in the CON group. No different effect of task utility on the oddball effect between CON and MHC.
 ```{r, warning=FALSE}
-emm <- emmeans(lmm, ~ group | stimulus | task_utility)
-contrast(emm, method = "pairwise")
-
 emm <- emmeans(lmm, ~ group * task_utility * stimulus)
-contr <- contrast(emmeans(lmm, ~ task_utility | group | stimulus), method = "pairwise")
-confint(contr)
 interaction_contrast <- contrast(emm, interaction = list(
   task_utility = "pairwise", group = "pairwise", stimulus = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
+
+emm <- emmeans(lmm, ~ stimulus * group * task_utility)
+# stimulus differences within each combination of group × task_utility
+stim_diffs <- contrast(emmeans(lmm, ~ stimulus | group * task_utility), method = "pairwise")
+# stimulus differences between high and low task utility
+emm <- emmeans(lmm, ~ stimulus * group * task_utility)
+interaction_contr <- contrast(emm, interaction = list(stimulus = "pairwise", task_utility = "pairwise"), by = "group")
+interaction_contr
+confint(interaction_contr)
 ```
 
 ## BPS
@@ -669,4 +670,118 @@ kable(anova_table, escape = FALSE) %>%
     color = "black",
     background = "rgba(0,0,255,0.1)")
 r2_nakagawa(lmm)
+```
+
+### Post-hoc: stimulus
+BPS in standard trials is higher than in oddball trials.
+```{r, warning=FALSE}
+emm <- emmeans(lmm, ~ stimulus)
+summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
+```
+
+### Post-hoc: stimulus_salience
+BPS is higher during the high salience condition compared to low salience.
+```{r, warning=FALSE}
+emmeans(lmm, ~ stimulus_salience)
+summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
+```
+
+### Post-hoc: task_utility
+Higher BPS during low task utility compared to low task utility. 
+```{r, warning=FALSE}
+emmeans(lmm, ~ task_utility)
+summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRUE)
+```
+
+### Post-hoc: stimulus x stimulus_salience
+Stronger stimulus effect in the high salience condition compared to low salience.
+```{r, warning=FALSE}
+emm <- emmeans(lmm, ~ stimulus * stimulus_salience)
+plot(emm)
+contr <- contrast(emm, method = "revpairwise", by = "stimulus_salience")
+confint(contr) # rev because stimulus effect on BPS is higher for standards -> nicer report
+interaction_contrast <- contrast(emm, interaction = list(
+  stimulus = "revpairwise", group = "revpairwise"))
+summary(interaction_contrast, infer = TRUE)
+```
+
+### Post-hoc: group x stimulus_salience
+The effect of stimulus salience on BPS is smallest in the ASD group, than CON, and strongest in the MHC group.
+```{r, warning=FALSE}
+emm <- emmeans(lmm, ~ group * stimulus_salience)
+plot(emm)
+contr <- contrast(emmeans(lmm, ~ stimulus_salience | group), method = "pairwise")
+confint(contr)
+interaction_contrast <- contrast(emm, interaction = list(
+  stimulus_salience = "pairwise", group = "pairwise"))
+summary(interaction_contrast, infer = TRUE)
+```
+
+### Post-hoc: group x task_utility
+Different effects of task utility manipulation on BPS between groups: The ASD group shows a lower BPS during high task utility. Contrary, the MHC group show a higher BPS during low task utility. BPS did not differ  between high and low task utility in the CON group. 
+```{r, warning=FALSE}
+contr <- contrast(emmeans(lmm, ~ task_utility | group), method = "pairwise")
+contr
+confint(contr)
+interaction_contrast <- contrast(emm, interaction = list(
+  task_utility = "pairwise", group = "pairwise"))
+summary(interaction_contrast, infer = TRUE)
+```
+
+### Post-hoc: stimulus_salience x task_utility
+Salience has a stronger effect on BPS than task_utility: BPS is higher during high salience compared to low salience in both task utility conditions, while task_utility only has an effect in the high salience condition, with a higher BPS during low task_utility.
+```{r, warning=FALSE}
+emm <- emmeans(lmm, ~ stimulus_salience * task_utility)
+emm_1 <- emmeans(lmm, ~ stimulus_salience | task_utility)
+plot(emm_1) # stimulus salience for high/low task utility
+emm_2 <- emmeans(lmm, ~ task_utility | stimulus_salience)
+plot(emm_2) # task utility for high/low stimulus salience
+
+contr_1 <- contrast(emmeans(lmm, ~ stimulus_salience | task_utility), method = "pairwise")
+contr_1
+confint(contr_1)
+contr_2 <- contrast(emmeans(lmm, ~ task_utility | stimulus_salience), method = "revpairwise")
+contr_2
+confint(contr_2)
+```
+
+### Post-hoc: stimulus x group x stimulus_salience
+No stimulus effect in ASD-low salience
+```{r, warning=FALSE}
+contr <- contrast(emmeans(lmm, ~ stimulus | group * stimulus_salience), method = "pairwise")
+contr
+confint(contr)
+```
+
+### Post-hoc: group x stimulus_salience x task_utility
+Effect of stimulus salience on task utility differs by group: During *high salience*, the ASD group shows a higher BPS in the low task utility condition. During *low salience*, the MHC group exerts a higher BPC in the high task utility condition.
+```{r, warning=FALSE}
+emm <- emmeans(lmm, ~ task_utility | stimulus_salience * group)
+contr <- contrast(emmeans(lmm, ~ task_utility | stimulus_salience * group), method = "pairwise")
+contr
+confint(contr)
+```
+
+## Association: BPS-SEPR ####
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_rpd ~ z_pd_low * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial)
+anova_table <- anova(lmm)
+anova_table <- anova_table %>%
+  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
+anova_table <- anova_table %>%
+  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
+kable(anova_table, escape = FALSE) %>%
+  kable_styling("striped", full_width = FALSE) %>%
+  row_spec(
+    row = which(anova_table$`Pr(>F)` < 0.05),
+    color = "black",
+    background = "rgba(0,0,255,0.1)")
+r2_nakagawa(lmm)
+```
+
+### Post-hoc: BPS
+```{r, warning=FALSE}
+summary(emtrends(lmm, ~ z_pd_low, var = "z_pd_low"), infer = T)
 ```
