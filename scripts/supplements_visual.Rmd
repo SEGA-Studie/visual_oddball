@@ -60,7 +60,7 @@ et_erp_trial <- readRDS(paste0(output_path,'/df_trial_only_oddball_blocks.rds'))
 ```
 
 # Covariate Models
-## Supplement 1: Covariates Model: SEPR
+## Supplement 1: Covariate Model: SEPR
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
@@ -79,7 +79,7 @@ kable(anova_table_rounded) %>%
   kable_styling(latex_options = "scale_down")
 ```
 
-## Supplement 2: Covariates Model: BPS
+## Supplement 2: Covariate Model: BPS
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
@@ -99,7 +99,7 @@ kable(anova_table_rounded) %>%
 ```
 \newpage
 
-## Supplement 3: Covariates Model: P3 amplitude
+## Supplement 3: Covariate Model: P3 amplitude
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_P3_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
@@ -118,7 +118,7 @@ kable(anova_table_rounded) %>%
   kable_styling(latex_options = "scale_down")
 ```
 
-## Supplement 4: Covariates Model: P3 latency
+## Supplement 4: Covariate Model: P3 latency
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_P3_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
@@ -358,7 +358,29 @@ kable(anova_table_rounded) %>%
   kable_styling(latex_options = "scale_down")
 ```
 
+## Associations between pupillometric measures
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_rpd ~ z_pd_low * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial)
+anova_table <- anova(lmm)
+anova_table_rounded <- anova_table %>%
+  mutate(
+    `Sum Sq`   = round(`Sum Sq`, 2),
+    `Mean Sq`  = round(`Mean Sq`, 2),
+    `NumDF`    = round(`NumDF`, 0),
+    `DenDF`    = round(`DenDF`, 0),
+    `F value`  = round(`F value`, 2),
+    `Pr(>F)`   = round(`Pr(>F)`, 3)
+  )
+kable(anova_table_rounded) %>%
+  kable_styling(latex_options = "scale_down")
+r2_nakagawa(lmm)
+```
 
+## Associations between pupillometric measures and ERPs
+```{r, warning=FALSE}
+```
 
 \newpage
 # Miscellaneous
@@ -397,5 +419,90 @@ print(power_interaction)
 ## Supplement 17: Data exclusion process
 ```{r, out.width='0.8\\linewidth', fig.align='left', fig.pos='H'}
 knitr::include_graphics("../bvanalyzer_graphics/data_exclusion.pdf")
+```
+
+## Supplement 18: Exploratory BPS with 500 ms
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_condition_500)
+anova_table <- anova(lmm)
+anova_table_rounded <- anova_table %>%
+  mutate(
+    `Sum Sq`   = round(`Sum Sq`, 2),
+    `Mean Sq`  = round(`Mean Sq`, 2),
+    `NumDF`    = round(`NumDF`, 0),
+    `DenDF`    = round(`DenDF`, 0),
+    `F value`  = round(`F value`, 2),
+    `Pr(>F)`   = round(`Pr(>F)`, 3)
+  )
+kable(anova_table_rounded) %>%
+  kable_styling(latex_options = "scale_down")
+```
+
+## Supplement 19: BPS with 50 ms
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_condition_50)
+anova_table <- anova(lmm)
+anova_table_rounded <- anova_table %>%
+  mutate(
+    `Sum Sq`   = round(`Sum Sq`, 2),
+    `Mean Sq`  = round(`Mean Sq`, 2),
+    `NumDF`    = round(`NumDF`, 0),
+    `DenDF`    = round(`DenDF`, 0),
+    `F value`  = round(`F value`, 2),
+    `Pr(>F)`   = round(`Pr(>F)`, 3)
+  )
+kable(anova_table_rounded) %>%
+  kable_styling(latex_options = "scale_down")
+```
+
+# Exploratory analyses
+## Supplement 20: BPS defined as 500 ms
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_condition_500)
+anova_table <- anova(lmm)
+anova_table_rounded <- anova_table %>%
+  mutate(
+    `Sum Sq`   = round(`Sum Sq`, 2),
+    `Mean Sq`  = round(`Mean Sq`, 2),
+    `NumDF`    = round(`NumDF`, 0),
+    `DenDF`    = round(`DenDF`, 0),
+    `F value`  = round(`F value`, 2),
+    `Pr(>F)`   = round(`Pr(>F)`, 3)
+  )
+kable(anova_table_rounded) %>%
+  kable_styling(latex_options = "scale_down")
+r2_nakagawa(lmm)
+```
+
+## Supplement 21: BPS defined as 50 ms
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_condition_50)
+anova_table <- anova(lmm)
+anova_table_rounded <- anova_table %>%
+  mutate(
+    `Sum Sq`   = round(`Sum Sq`, 2),
+    `Mean Sq`  = round(`Mean Sq`, 2),
+    `NumDF`    = round(`NumDF`, 0),
+    `DenDF`    = round(`DenDF`, 0),
+    `F value`  = round(`F value`, 2),
+    `Pr(>F)`   = round(`Pr(>F)`, 3)
+  )
+kable(anova_table_rounded) %>%
+  kable_styling(latex_options = "scale_down")
+r2_nakagawa(lmm)
+```
+
+```{r, warning=FALSE}
+```
+
+```{r, warning=FALSE}
 ```
 
