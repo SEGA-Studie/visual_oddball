@@ -370,7 +370,6 @@ rm(df_list, df_trial)
 
 # Bind trials together to a df
 df <- dplyr::bind_rows(list_split_trial)
-# df <- data.table::rbindlist(list_split_trial, fill = TRUE) # alternative code
 
 # Task block structure: add variables
 # list_split_blocks <- split(df,
@@ -384,12 +383,10 @@ df <- dplyr::bind_rows(list_split_trial)
 #                                   rep(seq_along(table(trial_index_in_block)),
 #                                       times = table(trial_index_in_block)))
 #   return(x)})
-#
-# rm(df)
-# gc()
-#df <- data.table::rbindlist(list_split_blocks)
-#df <- Reduce(rbind, list_split_blocks)
 
+# df <- data.table::rbindlist(list_split_blocks)
+# df <- Reduce(rbind, list_split_blocks)
+# 
 # rm(list_split_blocks)
 
 df$id <- as.factor(df$id) # id as factor
@@ -916,7 +913,7 @@ df <- df %>%
 
 saveRDS(df,file=paste0(output_path,'/preprocessed_df.rds'))
 
-## READ EEG DATA ####
+## ADD CONDITION LEVEL EEG DATA ####
 data_files_eeg <- list.files(
   path = eeg_path,
   pattern = "\\.txt$",
@@ -924,7 +921,7 @@ data_files_eeg <- list.files(
 
 # MMN
 mmn_data <- read.table(
-  data_files_eeg[grep("MMN", data_files_eeg)],
+  data_files_eeg[grep("Peaks_MMN_VisualOddball", data_files_eeg)],
   header = TRUE,
   fill = TRUE,
   skip = 1,
@@ -966,7 +963,7 @@ mmn_reshaped <- mmn_data %>%
 
 # P3
 P3_data <- read.table(
-  data_files_eeg[grep("P3", data_files_eeg)],
+  data_files_eeg[grep("Peaks_P3_VisualOddball", data_files_eeg)],
   header = TRUE,
   fill = TRUE,
   skip = 1,
@@ -1063,13 +1060,52 @@ df_trial_only_oddball_blocks <- df_trial_only_oddball_blocks %>%
   rename(stimulus = trial) %>%        # rename column
   mutate(stimulus = droplevels(stimulus))  # drop unused factor levels
 
+
+## ADD TRIAL LEVEL EGG DATA  ####
+# List .txt files containing "P3_single_trial_" in their names
+eeg_file_list <- list.files(
+  path = eeg_path, 
+  pattern = "P3_single_trial_.*\\.txt$", 
+  full.names = TRUE)
+
+# Read and combine all files into a single data frame
+# Using read_table() ensures proper parsing of space/tab-delimited files
+P3_single_trial_data <- eeg_file_list %>%
+  lapply(read_table, col_types = cols()) %>%
+  bind_rows()
+
+# Extract the id from the filename
+P3_single_trial_data <- P3_single_trial_data %>%
+  mutate(
+    id = str_extract(Filename, "SEGA_(\\d{3})") %>%
+      str_remove("SEGA_") %>%
+      as.integer(),      # remove leading zeros
+    id = as.factor(id))      # convert numeric ID to factor
+
+# Rename amplitude + latency columns
+P3_single_trial_data <- P3_single_trial_data %>%
+  rename(
+    P3_latency = `MaxP3-L`,
+    P3_amplitude = `MaxP3-V`)
+
+# Keep only rows with valid segments per id
+# (Segments present in df_trial_only_oddball_blocks)
+valid_segments <- df_trial_only_oddball_blocks %>%
+  select(id, oddball_trial_counter)
+
+P3_single_trial_data <- P3_single_trial_data %>%
+  inner_join(valid_segments, 
+             by = c("id" = "id", "Segment" = "oddball_trial_counter"))
+
+# Merge P3 data into df_trial_only_oddball_blocks
+#    Keep all ERP trials; unmatched P3 data will be NA
+et_erp_trial <- df_trial_only_oddball_blocks %>%
+  left_join(P3_single_trial_data %>% select(id, Segment, "P3_latency", "P3_amplitude"), 
+            by = c("id" = "id", "oddball_trial_counter" = "Segment"))
+
+# z-standardization of P3 amplitude + latency
+et_erp_trial$z_P3_amplitude <- as.numeric(scale(et_erp_trial$P3_amplitude))
+et_erp_trial$z_P3_latency <- as.numeric(scale(et_erp_trial$P3_latency))
+
 # save data frame for trial-level analyses
-saveRDS(df_trial_only_oddball_blocks,file=paste0(output_path,'/df_trial_only_oddball_blocks.rds')) 
-
-
-
-
-
-
-
-
+saveRDS(et_erp_trial,file=paste0(output_path,'/et_erp_trial.rds'))
