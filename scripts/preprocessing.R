@@ -1074,6 +1074,11 @@ P3_single_trial_data <- eeg_file_list %>%
   lapply(read_table, col_types = cols()) %>%
   bind_rows()
 
+# Correct misnamed file
+P3_single_trial_data <- P3_single_trial_data %>%
+  mutate(Filename = str_replace_all(Filename, "SEGA003_VisualOddball_05012023", 
+                                    "SEGA_003_VisualOddball_05012023"))
+
 # Extract the id from the filename
 P3_single_trial_data <- P3_single_trial_data %>%
   mutate(
@@ -1104,6 +1109,9 @@ et_erp_trial <- df_trial_only_oddball_blocks %>%
             by = c("id" = "id", "oddball_trial_counter" = "Segment"))
 
 # z-standardization of P3 amplitude + latency
+et_erp_trial$P3_amplitude <- as.numeric(as.character(et_erp_trial$P3_amplitude))
+et_erp_trial$P3_latency <- as.numeric(as.character(et_erp_trial$P3_latency))
+
 et_erp_trial$z_P3_amplitude <- as.numeric(scale(et_erp_trial$P3_amplitude))
 et_erp_trial$z_P3_latency <- as.numeric(scale(et_erp_trial$P3_latency))
 
