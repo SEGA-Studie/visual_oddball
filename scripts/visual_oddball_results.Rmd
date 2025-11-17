@@ -40,7 +40,9 @@ if (Sys.info()["sysname"] == "Darwin") {
 
 sample_table <- readRDS(paste0(output_path,'/sample_table.rds'))
 et_erp_condition <- readRDS(paste0(output_path,'/et_erp_condition_for_analysis.rds'))
-et_erp_trial <- readRDS(paste0(output_path,'/df_trial_only_oddball_blocks.rds'))
+et_erp_trial <- readRDS(paste0(output_path,'/et_erp_trial.rds'))
+et_erp_condition_500 <- readRDS(paste0(output_path,'/et_erp_condition_for_analysis_500.rds'))
+et_erp_condition_50 <- readRDS(paste0(output_path,'/et_erp_condition_for_analysis_50.rds'))
 ```
 
 # Sample Description
@@ -766,6 +768,97 @@ contr
 confint(contr)
 ```
 
+## P3 amplitude
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_P3_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial)
+anova_table <- anova(lmm)
+anova_table <- anova_table %>%
+  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
+anova_table <- anova_table %>%
+  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
+kable(anova_table, escape = FALSE) %>%
+  kable_styling("striped", full_width = FALSE) %>%
+  row_spec(
+    row = which(anova_table$`Pr(>F)` < 0.05),
+    color = "black",
+    background = "rgba(0,0,255,0.1)")
+r2_nakagawa(lmm)
+```
+
+### Post-hoc:stimulus
+In line with aggregated level, stronger P3a amplitude to oddballs than standards.
+```{r, warning=FALSE}
+summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
+```
+
+### Post-hoc: group
+In line with aggregated level, overall smaller P3a amplitude in ASD compared to CON group.
+```{r, warning=FALSE}
+summary(contrast(emmeans(lmm, ~ group), method = "pairwise"), infer = TRUE)
+emmip(lmm, ~ group, linearg = list(linetype = "blank"), CIs = T)
+```
+
+### Post-hoc: stimulus_salience
+In line with aggregated level, stronger P3a amplitude during high salience.
+```{r, warning=FALSE}
+summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
+```
+
+### Post-hoc: task_ultility
+In line with aggregated level, stronger P3a amplitude during high utility.
+```{r, warning=FALSE}
+summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRUE)
+```
+
+### Post-hoc: stimulus x group
+In line with aggregated level, stronger oddball effect on P3a amplitude in CON compared to ASD and MHC.
+```{r, warning=FALSE}
+emm <- emmeans(lmm, ~ group * stimulus)
+contr <- contrast(emmeans(lmm, ~ stimulus | group), method = "pairwise")
+confint(contr)
+interaction_contrast <- contrast(emm, interaction = list(
+  stimulus = "pairwise", group = "pairwise"))
+summary(interaction_contrast, infer = TRUE)
+```
+
+### Post-hoc: stimulus x stimulus_salience
+In line with aggregated level, stronger oddball effect on P3 amplitude in high salience condition.
+```{r, warning=FALSE}
+emm <- emmeans(lmm, ~ stimulus * stimulus_salience)
+stimulus_diff <- contrast(emm, method = "pairwise", by = "stimulus_salience")
+summary(stimulus_diff, infer = TRUE)
+interaction_contrast <- contrast(emm, interaction = list(
+  stimulus = "pairwise", group = "pairwise"))
+summary(interaction_contrast, infer = TRUE)
+```
+
+### Post-hoc: stimulus x task-utility
+In line with aggregated level, stronger oddball effect on P3 amplitude in high task_utility condition.
+```{r, warning=FALSE}
+emm <- emmeans(lmm, ~ stimulus * task_utility)
+stimulus_diff <- contrast(emm, method = "pairwise", by = "task_utility")
+summary(stimulus_diff, infer = TRUE)
+interaction_contrast <- contrast(emm, interaction = list(
+  stimulus = "pairwise", group = "pairwise"))
+summary(interaction_contrast, infer = TRUE)
+```
+
+### Post-hoc: stimulus x group x stimulus_salience x task_utility
+With high salience, task utility had a smaller effect on the stimulus effect in the MHC compared to CON and ASD. With low salience, task utility had a smaller effect on the stimulus effect only in the ASD group compared to the CON group.
+```{r, warning=FALSE}
+emm <- emmeans(lmm, ~ group | stimulus | stimulus_salience | task_utility)
+interaction_contrast <- contrast(emm, interaction = list(
+  task_utility = "pairwise", stimulus = "pairwise", group = "pairwise"), by = "stimulus_salience")
+interaction_contrast
+
+interaction_contrast <- contrast(emm, interaction = list(
+  task_utility = "pairwise", stimulus = "pairwise"), by = c("stimulus_salience", "group"))
+interaction_contrast
+confint(interaction_contrast)
+```
+
 ## Association: BPS-SEPR ####
 ```{r, warning=FALSE}
 lmm <- lmer(
@@ -786,8 +879,57 @@ r2_nakagawa(lmm)
 ```
 
 ### Post-hoc: BPS
+Negative association between BPS-SEPR: Increasing BPS-decreasing SEPR.
 ```{r, warning=FALSE}
 summary(emtrends(lmm, ~ z_pd_low, var = "z_pd_low"), infer = T)
+```
+
+### Post-hoc: BPS x group x stimulus
+In oddball trials, strongest BPS-SEPR association in MHC, than CON, weakest in ASD. In standard trails, also strongest association in MHC compared to CON and ASD but no difference between ASD and CON.
+```{r, warning=FALSE}
+emt <- emtrends(lmm, ~ group|stimulus, var = "z_pd_low")
+emt
+pairs(emt)
+```
+
+### Post-hoc: BPS x stimulus x group x stimulus_salience x task_utility
+Weaker BPS-SEPR association in ASD than CON for oddball trials during high stimulus salience + high task utility and in standard trials during low stimulus salience + low task utility. Stronger association in ASD than CON in oddball trials during low stimulus salience + low task utility. MHC shows mostly stronger BPS-SEPR association than CON except for oddball trials during high stimulus salience + high task utility and for standard trials during low salience + low task utility. 
+```{r, warning=FALSE}
+emt <- emtrends(lmm, ~ group * task_utility|stimulus * stimulus_salience, var = "z_pd_low")
+emt
+pairs(emt)
+```
+
+## Association: SEPR-P3 amplitude ####
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_P3_amplitude ~ z_rpd * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial)
+anova_table <- anova(lmm)
+anova_table <- anova_table %>%
+  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
+anova_table <- anova_table %>%
+  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
+kable(anova_table, escape = FALSE) %>%
+  kable_styling("striped", full_width = FALSE) %>%
+  row_spec(
+    row = which(anova_table$`Pr(>F)` < 0.05),
+    color = "black",
+    background = "rgba(0,0,255,0.1)")
+r2_nakagawa(lmm)
+```
+
+### Post-hoc: SEPR
+Overall, increasing SEPR is associated with decreasing P3 amplitude.
+```{r, warning=FALSE}
+summary(emtrends(lmm, ~ z_rpd, var = "z_rpd"), infer = T) # increasing SEPR -> decreasing P3 amplitude
+```
+
+### Post-hoc: SEPR x group x stimulus_salience
+```{r, warning=FALSE}
+emt <- emtrends(lmm, ~ group|stimulus_salience, var = "z_rpd")
+emt
+pairs(emt)
 ```
 
 # Exploratory
@@ -797,17 +939,16 @@ lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition_500)
 anova_table <- anova(lmm)
-anova_table_rounded <- anova_table %>%
-  mutate(
-    `Sum Sq`   = round(`Sum Sq`, 2),
-    `Mean Sq`  = round(`Mean Sq`, 2),
-    `NumDF`    = round(`NumDF`, 0),
-    `DenDF`    = round(`DenDF`, 0),
-    `F value`  = round(`F value`, 2),
-    `Pr(>F)`   = round(`Pr(>F)`, 3)
-  )
-kable(anova_table_rounded) %>%
-  kable_styling(latex_options = "scale_down")
+anova_table <- anova_table %>%
+  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
+anova_table <- anova_table %>%
+  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
+kable(anova_table, escape = FALSE) %>%
+  kable_styling("striped", full_width = FALSE) %>%
+  row_spec(
+    row = which(anova_table$`Pr(>F)` < 0.05),
+    color = "black",
+    background = "rgba(0,0,255,0.1)")
 ```
 
 ### Post-hoc: stimulus
@@ -822,17 +963,16 @@ lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition_50)
 anova_table <- anova(lmm)
-anova_table_rounded <- anova_table %>%
-  mutate(
-    `Sum Sq`   = round(`Sum Sq`, 2),
-    `Mean Sq`  = round(`Mean Sq`, 2),
-    `NumDF`    = round(`NumDF`, 0),
-    `DenDF`    = round(`DenDF`, 0),
-    `F value`  = round(`F value`, 2),
-    `Pr(>F)`   = round(`Pr(>F)`, 3)
-  )
-kable(anova_table_rounded) %>%
-  kable_styling(latex_options = "scale_down")
+anova_table <- anova_table %>%
+  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
+anova_table <- anova_table %>%
+  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
+kable(anova_table, escape = FALSE) %>%
+  kable_styling("striped", full_width = FALSE) %>%
+  row_spec(
+    row = which(anova_table$`Pr(>F)` < 0.05),
+    color = "black",
+    background = "rgba(0,0,255,0.1)")
 ```
 
 ### Post-hoc: stimulus
@@ -847,17 +987,16 @@ lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility * trial_number + (1|id) + age + gender,
   data = et_erp_trial)
 anova_table <- anova(lmm)
-anova_table_rounded <- anova_table %>%
-  mutate(
-    `Sum Sq`   = round(`Sum Sq`, 2),
-    `Mean Sq`  = round(`Mean Sq`, 2),
-    `NumDF`    = round(`NumDF`, 0),
-    `DenDF`    = round(`DenDF`, 0),
-    `F value`  = round(`F value`, 2),
-    `Pr(>F)`   = round(`Pr(>F)`, 3)
-  )
-kable(anova_table_rounded) %>%
-  kable_styling(latex_options = "scale_down")
+anova_table <- anova_table %>%
+  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
+anova_table <- anova_table %>%
+  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
+kable(anova_table, escape = FALSE) %>%
+  kable_styling("striped", full_width = FALSE) %>%
+  row_spec(
+    row = which(anova_table$`Pr(>F)` < 0.05),
+    color = "black",
+    background = "rgba(0,0,255,0.1)")
 r2_nakagawa(lmm)
 ```
 
