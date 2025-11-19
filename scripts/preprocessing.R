@@ -875,6 +875,18 @@ for (row in 1:nrow(merged_sample_description)) {
 et_erp_trial$id <- as.factor(et_erp_trial$id)
 merged_sample_description$id <- as.factor(merged_sample_description$id)
 
+# Add trial_duration to merged_sample_description
+et_erp_trial$stimulus_isi_duration <- et_erp_trial$stimulus_duration + et_erp_trial$ISI_duration
+
+stimulus_isi_df <- et_erp_trial %>%
+  group_by(id) %>%
+  summarise(stimulus_isi_duration = 
+              mean(stimulus_duration + ISI_duration, na.rm = TRUE))
+
+merged_sample_description <- merged_sample_description %>%
+  left_join(stimulus_isi_df, by = "id")
+
+# Statistics for sample descriptive data
 mean_sd_str <- function(x) {
   m <- round(mean(x, na.rm = TRUE), 1)
   s <- round(sd(x, na.rm = TRUE), 1)
@@ -899,8 +911,9 @@ fun_return_descriptives <- function(group) {
   included_trials_et <- paste(included_trials_et_mean, "(", included_trials_et_sd, ")")
   included_trials_eeg_mean <- round((mean(group_df$included_trials_eeg))*100, digits = 1)
   included_trials_eeg_sd <- round((sd(group_df$included_trials_eeg))*100, digits = 1)
-  included_trials_eeg <- paste(included_trials_eeg_mean, "(", included_trials_eeg_sd, ")")  
-  
+  included_trials_eeg <- paste(included_trials_eeg_mean, "(", included_trials_eeg_sd, ")")
+  stimulus_isi_duration <- mean_sd_str(group_df$stimulus_isi_duration)
+
   group_description <- data.frame(
     n,
     gender_f_m,
@@ -913,7 +926,8 @@ fun_return_descriptives <- function(group) {
     iq_verbal,
     iq_nonverbal,
     included_trials_et,
-    included_trials_eeg)
+    included_trials_eeg,
+    stimulus_isi_duration)
   t(group_description)}
 
 # Apply for each group
@@ -947,6 +961,8 @@ included_trials_et_anova <- aov(included_trials_et ~ group, data = merged_sample
 included_trials_et_p <- summary(included_trials_et_anova)[[1]][["Pr(>F)"]][[1]]
 included_trials_eeg_anova <- aov(included_trials_eeg ~ group, data = merged_sample_description)
 included_trials_eeg_p <- summary(included_trials_eeg_anova)[[1]][["Pr(>F)"]][[1]]
+stimulus_isi_duration_anova <- aov(stimulus_isi_duration ~ group, data = merged_sample_description)
+stimulus_isi_duration_anova_p <- summary(stimulus_isi_duration_anova)[[1]][["Pr(>F)"]][[1]]
 
 p_values <- c(
   NA,
@@ -960,7 +976,8 @@ p_values <- c(
   iq_verbal_anova_p,
   iq_nonverbal_anova_p,
   included_trials_et_p,
-  included_trials_eeg_p)
+  included_trials_eeg_p,
+  stimulus_isi_duration_anova_p)
 
 p_value <- sapply(p_values, function(p) {
   if (is.na(p)) {
@@ -1002,7 +1019,8 @@ variables <- c(
   "iq_verbal_estimate",
   "iq_nonverbal_estimate",
   "included_trials_et",
-  "included_trials_eeg")
+  "included_trials_eeg",
+  "stimulus_isi_duration")
 
 # Function for t-test p-values
 get_pvalues <- function(var_name) {
@@ -1040,7 +1058,12 @@ p_group_comp_formatted
 sample_table <- cbind(asd_description, con_description, mhc_description, p_value, p_group_comp_formatted)
 
 rownames(sample_table)[rownames(sample_table) == "gender_f_m"] <- "gender (f/m)"
+rownames(sample_table)[rownames(sample_table) == "stimulus_isi_duration"] <- "stimulus_isi_duration [ms]"
+rownames(sample_table)[rownames(sample_table) == "included_trials_et"] <- "included_trials_et [%]"
+rownames(sample_table)[rownames(sample_table) == "included_trials_eeg"] <- "included_trials_eeg [%]"
+
 colnames(sample_table)[colnames(sample_table) == "p_value"] <- "Overall p value"
+
 
 saveRDS(sample_table,file=paste0(output_path,'/sample_table.rds'))
 
