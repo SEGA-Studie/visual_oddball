@@ -46,9 +46,8 @@ et_erp_condition_50 <- readRDS(paste0(output_path,'/et_erp_condition_for_analysi
 ```
 
 # Sample Description
-## Sample description table
 ```{r, warning=FALSE}
-sample_description_table <- kable(sample_table, caption = "Sample description", digits = 4) %>%
+sample_description_table <- kable(sample_table, digits = 4) %>%
   kable_classic(full_width = F, html_font = "Cambria") %>% kable_styling
 sample_description_table
 ```
@@ -420,6 +419,24 @@ summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 
 </div>
 
+## MMN latency
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_mmn_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_condition)
+anova_table <- anova(lmm)
+anova_table <- anova_table %>%
+  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
+anova_table <- anova_table %>%
+  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
+kable(anova_table, escape = FALSE) %>%
+  kable_styling("striped", full_width = FALSE) %>%
+  row_spec(
+    row = which(anova_table$`Pr(>F)` < 0.05),
+    color = "black",
+    background = "rgba(0,0,255,0.1)")
+r2_nakagawa(lmm)
+```
 
 # Reaction time (RT)
 ## SEPR on RT
