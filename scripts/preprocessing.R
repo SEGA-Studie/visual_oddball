@@ -876,12 +876,12 @@ et_erp_trial$id <- as.factor(et_erp_trial$id)
 merged_sample_description$id <- as.factor(merged_sample_description$id)
 
 # Add trial_duration to merged_sample_description
-et_erp_trial$stimulus_isi_duration <- et_erp_trial$stimulus_duration + et_erp_trial$ISI_duration
+et_erp_trial$stimulus_isi_duration <- (et_erp_trial$stimulus_duration + et_erp_trial$ISI_duration)/1000
 
 stimulus_isi_df <- et_erp_trial %>%
   group_by(id) %>%
   summarise(stimulus_isi_duration = 
-              mean(stimulus_duration + ISI_duration, na.rm = TRUE))
+              mean(stimulus_duration + ISI_duration, na.rm = TRUE) / 1000)
 
 merged_sample_description <- merged_sample_description %>%
   left_join(stimulus_isi_df, by = "id")
@@ -1058,7 +1058,7 @@ p_group_comp_formatted
 sample_table <- cbind(asd_description, con_description, mhc_description, p_value, p_group_comp_formatted)
 
 rownames(sample_table)[rownames(sample_table) == "gender_f_m"] <- "gender (f/m)"
-rownames(sample_table)[rownames(sample_table) == "stimulus_isi_duration"] <- "stimulus_isi_duration [ms]"
+rownames(sample_table)[rownames(sample_table) == "stimulus_isi_duration"] <- "stimulus_isi_duration [s]"
 rownames(sample_table)[rownames(sample_table) == "included_trials_et"] <- "included_trials_et [%]"
 rownames(sample_table)[rownames(sample_table) == "included_trials_eeg"] <- "included_trials_eeg [%]"
 
