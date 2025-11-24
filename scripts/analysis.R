@@ -220,7 +220,17 @@ confint(contr)
 lmm <- lmer(
   z_P3_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
-anova(lmm)
+anova_table <- anova(lmm)
+anova_table <- anova_table %>%
+  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
+anova_table <- anova_table %>%
+  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
+kable(anova_table, escape = FALSE) %>%
+  kable_styling("striped", full_width = FALSE) %>%
+  row_spec(
+    row = which(anova_table$`Pr(>F)` < 0.05),
+    color = "black",
+    background = "rgba(0,0,255,0.1)")
 r2_nakagawa(lmm)
 
 ### Post-hoc: stimulus
@@ -494,7 +504,8 @@ contr_2 <- contrast(emmeans(lmm, ~ task_utility | stimulus_salience), method = "
 confint(contr_2)
 
 ### Post-hoc: stimulus x group x stimulus_salience
-contr <- contrast(emmeans(lmm, ~ stimulus | group * stimulus_salience), method = "pairwise")
+emm <- emmeans(lmm, ~ stimulus | group * stimulus_salience)
+contr <- contrast(emm, list("standard - oddball" = c(-1, 1))) # to get positive values
 confint(contr)
 
 ### Post-hoc: group x stimulus_salience x task_utility

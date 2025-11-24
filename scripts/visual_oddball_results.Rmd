@@ -262,6 +262,8 @@ summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer 
 The effect of stimulus salience on BPS is smaller in the ASD group compared to the MHC and the CON group.
 ```{r, warning=FALSE}
 emm <- emmeans(lmm, ~ group * stimulus_salience)
+contr <- contrast(emmeans(lmm, ~ stimulus_salience | group), method = "pairwise")
+confint(contr)
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus_salience = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
@@ -371,6 +373,55 @@ contr <- contrast(emm, method = "pairwise")
 confint(contr)
 ```
 
+## P3 latency
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_P3_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_condition)
+anova_table <- anova(lmm)
+anova_table <- anova_table %>%
+  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
+anova_table <- anova_table %>%
+  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
+kable(anova_table, escape = FALSE) %>%
+  kable_styling("striped", full_width = FALSE) %>%
+  row_spec(
+    row = which(anova_table$`Pr(>F)` < 0.05),
+    color = "black",
+    background = "rgba(0,0,255,0.1)")
+r2_nakagawa(lmm)
+```
+
+### Post-hoc: stimulus
+```{r, warning=FALSE}
+summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
+```
+
+### Post-hoc: task_utility
+```{r, warning=FALSE}
+summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRUE)
+```
+
+### Post-hoc: stimulus x stimulus_salience
+```{r, warning=FALSE}
+emm <- emmeans(lmm, ~ stimulus * stimulus_salience)
+interaction_contrast <- contrast(emm, interaction = list(
+  stimulus = "pairwise", group = "pairwise"))
+summary(interaction_contrast, infer = TRUE)
+```
+
+### Post-hoc: group x task_utility 
+```{r, warning=FALSE}
+emm <- emmeans(lmm, ~ group * task_utility)
+plot(emm)
+task_utility_diff <- contrast(emm, method = "pairwise", by = "group")
+summary(task_utility_diff, infer = TRUE)
+group_diff <- contrast(emm, method = "pairwise", by = "task_utility")
+summary(group_diff, infer = TRUE)
+interaction_contrast <- contrast(emm, interaction = list(
+  task_utility = "pairwise", group = "pairwise"))
+summary(interaction_contrast, infer = TRUE)
+```
 
 ## MMN amplitude
 ```{r, warning=FALSE}
@@ -436,6 +487,22 @@ kable(anova_table, escape = FALSE) %>%
     color = "black",
     background = "rgba(0,0,255,0.1)")
 r2_nakagawa(lmm)
+```
+
+### Post-hoc: stimulus_salience
+```{r, warning=FALSE}
+summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
+```
+
+### Post-hoc: stimulus_salience x task_utility
+```{r, warning=FALSE}
+emm <- emmeans(lmm, ~ stimulus_salience * task_utility)
+plot(emm)
+stimulus_salience_diff <- contrast(emm, method = "pairwise", by = "task_utility")
+summary(stimulus_salience_diff, infer = TRUE)
+interaction_contrast <- contrast(emm, interaction = list(
+  task_utility = "pairwise", stimulus_salience = "pairwise"))
+summary(interaction_contrast, infer = TRUE)
 ```
 
 # Reaction time (RT)
@@ -771,8 +838,8 @@ confint(contr_2)
 ### Post-hoc: stimulus x group x stimulus_salience
 No stimulus effect in ASD-low salience
 ```{r, warning=FALSE}
-contr <- contrast(emmeans(lmm, ~ stimulus | group * stimulus_salience), method = "pairwise")
-contr
+emm <- emmeans(lmm, ~ stimulus | group * stimulus_salience)
+contr <- contrast(emm, list("standard - oddball" = c(-1, 1))) # to get positive values
 confint(contr)
 ```
 
