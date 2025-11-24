@@ -38,6 +38,7 @@ et_erp_condition <- readRDS(paste0(output_path,'/et_erp_condition_for_analysis.r
 et_erp_trial <- readRDS(paste0(output_path,'/et_erp_trial.rds'))
 et_erp_condition_500 <- readRDS(paste0(output_path,'/et_erp_condition_for_analysis_500.rds'))
 et_erp_condition_50 <- readRDS(paste0(output_path,'/et_erp_condition_for_analysis_50.rds'))
+mmn_difference_waves_condition <- readRDS(paste0(output_path,'/mmn_difference_waves_condition'))
 
 ## Sample description table ####
 sample_description_table <- kable(sample_table, caption = "Sample description", digits = 4) %>%
@@ -96,7 +97,7 @@ print(power_interaction)
 power_curve_interaction <- powerCurve(model, test = fcompare(y ~ group + condition), along = "id")
 plot(power_curve_interaction)
 
-# Condition Level
+# Condition Level ####
 
 ## Model 1: SEPR ####
 lmm <- lmer(
@@ -288,7 +289,21 @@ summary(interaction_contrast, infer = TRUE)
 
 
 
-## Model 7: SEPR on RT ####
+## Model 7: MMN difference wave amplitude ####
+lmm <- lmer(
+  z_mmn_amplitude ~ group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = mmn_difference_waves_condition)
+anova(lmm)
+r2_nakagawa(lmm)
+
+## Model 8: MMN difference wave latency ####
+lmm <- lmer(
+  z_mmn_latency ~ group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = mmn_difference_waves_condition)
+anova(lmm)
+r2_nakagawa(lmm)
+
+## Model 9: SEPR on RT ####
 lmm <- lmer(
   z_responses_rt ~ z_rpd * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
@@ -298,14 +313,14 @@ r2_nakagawa(lmm)
 ### Post-hoc: SEPR
 summary(emtrends(lmm, ~ z_rpd, var = "z_rpd"), infer = T)
 
-## Model 8: BPS on RT ####
+## Model 10: BPS on RT ####
 lmm <- lmer(
   z_responses_rt ~ z_pd_low * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
 anova(lmm)
 r2_nakagawa(lmm)
 
-## Model 9: P3 amplitude on RT  ####
+## Model 11: P3 amplitude on RT  ####
 lmm <- lmer(
   z_responses_rt ~ z_P3_amplitude * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
@@ -319,7 +334,7 @@ confint(contrast(emt))
 pairs(emt, by = "stimulus_salience") # group comparison
 pairs(emt, by = "group") # salience comparison
 
-## Model 10: P3 latency on RT ####
+## Model 12: P3 latency on RT ####
 lmm <- lmer(
   z_responses_rt ~ z_P3_latency * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
@@ -332,7 +347,7 @@ emt
 contrast_groups <- pairs(emt, by = "task_utility")
 confint(contrast_groups)
 
-## Model 11: Manipulations on RT ####
+## Model 13: Manipulations on RT ####
 lmm <- lmer(
   z_responses_rt ~ group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
@@ -353,10 +368,12 @@ summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRU
 
 
 
-# Trial Level
 
 
-## Model 12: SEPR ####
+# Trial Level ####
+
+
+## Model 14: SEPR ####
 lmm <- lmer(
   z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_trial)
@@ -447,7 +464,7 @@ emm <- emmeans(lmm, ~ stimulus * group * task_utility)
 interaction_contr <- contrast(emm, interaction = list(stimulus = "pairwise", task_utility = "pairwise"), by = "group")
 confint(interaction_contr)
 
-## Model 13: BPS ####
+## Model 15: BPS ####
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_trial)
@@ -514,7 +531,7 @@ contr <- contrast(emmeans(lmm, ~ task_utility | stimulus_salience * group), meth
 confint(contr)
 
 
-## Model 14: P3 amplitude ####
+## Model 16: P3 amplitude ####
 lmm <- lmer(
   z_P3_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_trial)
@@ -569,7 +586,7 @@ interaction_contrast <- contrast(emm, interaction = list(
 interaction_contrast
 confint(interaction_contrast)
 
-## Association: BPS-SEPR ####
+## Model 17: Association: BPS-SEPR ####
 lmm <- lmer(
   z_rpd ~ z_pd_low * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_trial)
@@ -589,7 +606,7 @@ emt <- emtrends(lmm, ~ group * task_utility|stimulus * stimulus_salience, var = 
 emt
 pairs(emt)
 
-## Association: SEPR-P3 amplitude ####
+## Model 18: Association: SEPR-P3 amplitude ####
 lmm <- lmer(
   z_P3_amplitude ~ z_rpd * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_trial)
@@ -604,7 +621,7 @@ emt <- emtrends(lmm, ~ group|stimulus_salience, var = "z_rpd")
 emt
 pairs(emt)
 
-## Exploratory: BPS with 500 ms ####
+## Model 19: Exploratory: BPS with 500 ms ####
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition_500)
@@ -615,7 +632,7 @@ r2_nakagawa(lmm)
 emm <- emmeans(lmm, ~ stimulus)
 summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 
-## Exploratory: BPS with 50 ms ####
+## Model 20: Exploratory: BPS with 50 ms ####
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition_50)
@@ -626,7 +643,7 @@ r2_nakagawa(lmm)
 emm <- emmeans(lmm, ~ stimulus)
 summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 
-## Exploratory: BPS with trial_number ####
+## Model 21: Exploratory: BPS with trial_number ####
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility * trial_number + (1|id) + age + gender,
   data = et_erp_trial)

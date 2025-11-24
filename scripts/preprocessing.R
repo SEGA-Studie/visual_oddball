@@ -693,6 +693,63 @@ mmn_reshaped <- mmn_data %>%
     mmn_latency = as.numeric(mmn_latency),
     mmn_amplitude = as.numeric(str_replace(mmn_amplitude, ",", ".")))
 
+# MMN difference wave
+mmn_diff_data <- read.table(
+  data_files_eeg[grep("Peaks_MMN_diff", data_files_eeg)],
+  header = TRUE,
+  fill = TRUE,
+  skip = 1,
+  check.names = FALSE,
+  stringsAsFactors = FALSE,
+  sep = "")
+mmn_diff_data$id <- as.integer(sub("SEGA_?(\\d+).*", "\\1", mmn_diff_data$File))
+
+mmn_diff_reshaped <- mmn_diff_data %>%
+  select(-File) %>% 
+  pivot_longer(
+    cols = -id,
+    names_to = "Condition",
+    values_to = "Value") %>%
+  mutate(
+    # latency vs amplitude
+    measure = ifelse(str_starts(Condition, "L-Peak"), "mmn_latency", "mmn_amplitude"),
+    # extract stimulus
+    stimulus = ifelse(str_detect(Condition, "Standard"), "standard", "oddball"),
+    # extract salience from "s..." 
+    stimulus_salience = case_when(
+      str_detect(Condition, "shigh") ~ "high",
+      str_detect(Condition, "slow") ~ "low"),
+    # extract utility from "u..."
+    task_utility = case_when(
+      str_detect(Condition, "uhigh") ~ "high",
+      str_detect(Condition, "ulow") ~ "low")) %>%
+  select(id, stimulus, task_utility, stimulus_salience, measure, Value) %>%
+  pivot_wider(
+    names_from = measure,
+    values_from = Value) %>%
+  mutate(
+    id = as.factor(id),
+    stimulus = as.factor(stimulus),
+    stimulus_salience = as.factor(stimulus_salience),
+    task_utility = as.factor(task_utility),
+    mmn_latency = as.numeric(mmn_latency),
+    mmn_amplitude = as.numeric(str_replace(mmn_amplitude, ",", ".")))
+
+lookup_vars <- ET_df %>%
+  select(id, group, age, gender) %>%
+  distinct()
+
+mmn_diff_reshaped <- mmn_diff_reshaped %>%
+  left_join(lookup_vars, by = "id")
+
+mmn_diff_df <- mmn_diff_reshaped # rename df
+rm(mmn_diff_reshaped)
+
+mmn_diff_df$z_mmn_latency <- as.numeric(scale(mmn_diff_df$mmn_latency))
+mmn_diff_df$z_mmn_amplitude <- as.numeric(scale(mmn_diff_df$mmn_amplitude))
+
+saveRDS(mmn_diff_df,file=paste0(output_path,'/mmn_difference_waves_condition'))
+
 # P3
 P3_data <- read.table(
   data_files_eeg[grep("Peaks_P3_VisualOddball", data_files_eeg)],
@@ -1058,7 +1115,7 @@ p_group_comp_formatted
 sample_table <- cbind(asd_description, con_description, mhc_description, p_value, p_group_comp_formatted)
 
 rownames(sample_table)[rownames(sample_table) == "gender_f_m"] <- "gender (f/m)"
-rownames(sample_table)[rownames(sample_table) == "stimulus_isi_duration"] <- "stimulus_isi_duration [s]"
+rownames(sample_table)[rownames(sample_table) == "stimulus_isi_duration"] <- "stimulus_isi_duration [ vscs]"
 rownames(sample_table)[rownames(sample_table) == "included_trials_et"] <- "included_trials_et [%]"
 rownames(sample_table)[rownames(sample_table) == "included_trials_eeg"] <- "included_trials_eeg [%]"
 
