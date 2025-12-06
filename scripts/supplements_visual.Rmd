@@ -24,23 +24,22 @@ knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 # Abbreviations
 **SEPR** = stimulus-evoked pupillary response   
 **BPS** = baseline pupil size   
-**MMN** = mismatch negativity   
+**vMMN** = visual mismatch negativity   
 **ASD** = autism spectrum disorder group   
 **CON** = control group   
 **MHC** = mental health condition group   
 
 \newpage
 ```{r setup, include = FALSE, warning = FALSE}
-# Load libraries
-library(here) # consistent paths from working dir, Rproj not required
+library(here)
 library(dplyr)
-library(kableExtra) # table formatting
+library(kableExtra)
 library(gridExtra)
-require(performance) # marginal + conditional R2
-require(lme4) # linear-mixed-effects models
-require(lmerTest) # linear-mixed-effects models
-library(emmeans) # post-hoc tests
-# library(simr) # power simulation
+require(performance)
+require(lme4)
+require(lmerTest)
+library(emmeans)
+# library(simr)
 # Make sure global packages are visible inside renv
 .libPaths(c("/opt/homebrew/lib/R/4.5/site-library", .libPaths()))
 library(simr) # fortran toolchain issue on M2 mac
@@ -142,8 +141,48 @@ kable(anova_table_rounded) %>%
 ```
 \newpage
 
+## Supplement 5: MMN amplitude
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_mmn_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
+  data = et_erp_condition)
+anova_table <- anova(lmm)
+anova_table_rounded <- anova_table %>%
+  mutate(
+    `Sum Sq`   = round(`Sum Sq`, 2),
+    `Mean Sq`  = round(`Mean Sq`, 2),
+    `NumDF`    = round(`NumDF`, 0),
+    `DenDF`    = round(`DenDF`, 0),
+    `F value`  = round(`F value`, 2),
+    `Pr(>F)`   = round(`Pr(>F)`, 3)
+  )
+kable(anova_table_rounded) %>%
+  kable_styling(latex_options = "scale_down")
+```
+
+## Supplement 6: MMN latency
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_mmn_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
+  data = et_erp_condition)
+anova_table <- anova(lmm)
+anova_table_rounded <- anova_table %>%
+  mutate(
+    `Sum Sq`   = round(`Sum Sq`, 2),
+    `Mean Sq`  = round(`Mean Sq`, 2),
+    `NumDF`    = round(`NumDF`, 0),
+    `DenDF`    = round(`DenDF`, 0),
+    `F value`  = round(`F value`, 2),
+    `Pr(>F)`   = round(`Pr(>F)`, 3)
+  )
+kable(anova_table_rounded) %>%
+  kable_styling(latex_options = "scale_down")
+```
+
+\newpage
+
 # Main Models on Condition Level
-## Supplement 5: Main Model: SEPR
+## Supplement 7: Main Model: SEPR
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -162,7 +201,7 @@ kable(anova_table_rounded) %>%
   kable_styling(latex_options = "scale_down")
 ```
 
-## Supplement 6: Main Model: BPS
+## Supplement 8: Main Model: BPS
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age +  gender,
@@ -182,7 +221,7 @@ kable(anova_table_rounded) %>%
 ```
 
 \newpage
-## Supplement 7: Main Model: P3 amplitude
+## Supplement 9: Main Model: P3 amplitude
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_P3_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -201,7 +240,7 @@ kable(anova_table_rounded) %>%
   kable_styling(latex_options = "scale_down")
 ```
 
-## Supplement 8: Main Model: P3 latency
+## Supplement 10: Main Model: P3 latency
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_P3_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -222,7 +261,7 @@ kable(anova_table_rounded) %>%
 
 \newpage
 
-## Supplement 9: Main Model: MMN amplitude
+## Supplement 11: Main Model: MMN amplitude
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_mmn_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -241,7 +280,7 @@ kable(anova_table_rounded) %>%
   kable_styling(latex_options = "scale_down")
 ```
 
-## Supplement 10: Main Model: MMN latency
+## Supplement 12: Main Model: MMN latency
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_mmn_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -262,7 +301,7 @@ kable(anova_table_rounded) %>%
 
 \newpage
 
-## Supplement 11: MMN difference wave amplitude
+## Supplement 13: MMN difference wave amplitude
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_mmn_amplitude ~ group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -281,7 +320,7 @@ kable(anova_table_rounded) %>%
   kable_styling(latex_options = "scale_down")
 ```
 
-## Supplement 12: MMN difference wave latency
+## Supplement 14: MMN difference wave latency
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_mmn_latency ~ group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -303,7 +342,7 @@ kable(anova_table_rounded) %>%
 \newpage
 
 # Predictive Models for Reaction Time
-## Supplement 13: SEPR on reaction time
+## Supplement 15: SEPR on reaction time
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_responses_rt ~ z_rpd * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -322,7 +361,7 @@ kable(anova_table_rounded) %>%
   kable_styling(latex_options = "scale_down")
 ```
 
-## Supplement 14: BPS on reaction time
+## Supplement 16: BPS on reaction time
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_responses_rt ~ z_pd_low * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -342,7 +381,7 @@ kable(anova_table_rounded) %>%
 ```
 
 \newpage
-## Supplement 15: P3 amplitude on reaction time
+## Supplement 17: P3 amplitude on reaction time
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_responses_rt ~ z_P3_amplitude * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -362,7 +401,7 @@ kable(anova_table_rounded) %>%
   kable_styling(latex_options = "scale_down")
 ```
 
-## Supplement 16: P3 latency on reaction time
+## Supplement 18: P3 latency on reaction time
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_responses_rt ~ z_P3_latency * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -382,7 +421,47 @@ kable(anova_table_rounded) %>%
 ```
 
 \newpage
-## Supplement 17: Manipulations on RT
+## Supplement 19: MMN amplitude on reaction time
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_responses_rt ~ z_mmn_amplitude * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_condition)
+anova_table <- anova(lmm)
+anova_table_rounded <- anova_table %>%
+  mutate(
+    `Sum Sq`   = round(`Sum Sq`, 2),
+    `Mean Sq`  = round(`Mean Sq`, 2),
+    `NumDF`    = round(`NumDF`, 0),
+    `DenDF`    = round(`DenDF`, 0),
+    `F value`  = round(`F value`, 2),
+    `Pr(>F)`   = round(`Pr(>F)`, 3)
+  )
+kable(anova_table_rounded) %>%
+  kable_styling(latex_options = "scale_down")
+```
+
+## Supplement 20: MMN Latency on reaction time
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_responses_rt ~ z_mmn_latency * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_condition)
+anova_table <- anova(lmm)
+anova_table_rounded <- anova_table %>%
+  mutate(
+    `Sum Sq`   = round(`Sum Sq`, 2),
+    `Mean Sq`  = round(`Mean Sq`, 2),
+    `NumDF`    = round(`NumDF`, 0),
+    `DenDF`    = round(`DenDF`, 0),
+    `F value`  = round(`F value`, 2),
+    `Pr(>F)`   = round(`Pr(>F)`, 3)
+  )
+kable(anova_table_rounded) %>%
+  kable_styling(latex_options = "scale_down")
+```
+
+\newpage
+
+## Supplement 21: Manipulations on RT
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_responses_rt ~ group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -403,7 +482,7 @@ kable(anova_table_rounded) %>%
 
 
 # Main Models on Trial Level
-## Supplement 18: Main Model: SEPR
+## Supplement 22: Main Model: SEPR
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -423,7 +502,7 @@ kable(anova_table_rounded) %>%
 ```
 \newpage
 
-## Supplement 19: Main Model: BPS
+## Supplement 23: Main Model: BPS
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -442,7 +521,7 @@ kable(anova_table_rounded) %>%
   kable_styling(latex_options = "scale_down")
 ```
 
-## Supplement 20: Main Model: P3 amplitude
+## Supplement 24: Main Model: P3 amplitude
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_P3_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -463,7 +542,28 @@ kable(anova_table_rounded) %>%
 
 \newpage
 
-## Supplement 21: Associations between pupillometric measures
+## Supplement 25: Main Model: P3 latency
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_P3_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial)
+anova_table <- anova(lmm)
+anova_table_rounded <- anova_table %>%
+  mutate(
+    `Sum Sq`   = round(`Sum Sq`, 2),
+    `Mean Sq`  = round(`Mean Sq`, 2),
+    `NumDF`    = round(`NumDF`, 0),
+    `DenDF`    = round(`DenDF`, 0),
+    `F value`  = round(`F value`, 2),
+    `Pr(>F)`   = round(`Pr(>F)`, 3)
+  )
+kable(anova_table_rounded) %>%
+  kable_styling(latex_options = "scale_down")
+```
+
+\newpage
+
+## Supplement 26: Associations between pupillometric measures
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_rpd ~ z_pd_low * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -484,7 +584,7 @@ kable(anova_table_rounded) %>%
 
 \newpage
 
-## Supplement 22: Associations between SEPR and P3 amplitude
+## Supplement 27: Associations between SEPR and P3 amplitude
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_P3_amplitude ~ z_rpd * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -505,7 +605,7 @@ kable(anova_table_rounded) %>%
 
 \newpage
 # Miscellaneous
-## Supplement 23: Power analysis
+## Supplement 28: Power analysis
 ```{r, warning=FALSE, message = FALSE, echo=FALSE, results="hide"}
 # n_size <- 143 # sample size
 # k_size <- 4 * 150 # number of trials
@@ -537,12 +637,12 @@ kable(anova_table_rounded) %>%
 
 \newpage
 
-## Supplement 24: Data exclusion process
+## Supplement 29: Data exclusion process
 ```{r, out.width='0.8\\linewidth', fig.align='left', fig.pos='H'}
 knitr::include_graphics("../bvanalyzer_graphics/data_exclusion.pdf")
 ```
 
-## Supplement 25: Exploratory BPS with 500 ms
+## Supplement 30: Exploratory BPS with 500 ms
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -561,7 +661,7 @@ kable(anova_table_rounded) %>%
   kable_styling(latex_options = "scale_down")
 ```
 
-## Supplement 26: BPS with 50 ms
+## Supplement 31: BPS defined as 50 ms
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -580,7 +680,7 @@ kable(anova_table_rounded) %>%
   kable_styling(latex_options = "scale_down")
 ```
 
-## Supplement 27: BPS defined as 500 ms
+## Supplement 32: BPS defined as 500 ms
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,

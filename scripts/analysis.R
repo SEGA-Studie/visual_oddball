@@ -72,6 +72,20 @@ lmm <- lmer(
 anova(lmm)
 r2_nakagawa(lmm)
 
+lmm <- lmer(
+  z_mmn_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
+  data = et_erp_condition)
+anova(lmm)
+r2_nakagawa(lmm)
+
+emtrends(lmm, ~ age, var = "age")
+
+lmm <- lmer(
+  z_mmn_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender + iq_verbal_estimate + iq_nonverbal_estimate,
+  data = et_erp_condition)
+anova(lmm)
+r2_nakagawa(lmm)
+
 ## Power analysis ####
 n_size <- 143 # sample size
 k_size <- 4 * 150 # number of trials
@@ -96,6 +110,7 @@ power_interaction <- powerSim(model, nsim=1000, test = fcompare(y ~ group + cond
 print(power_interaction)
 power_curve_interaction <- powerCurve(model, test = fcompare(y ~ group + condition), along = "id")
 plot(power_curve_interaction)
+
 
 # Condition Level ####
 
@@ -221,17 +236,7 @@ confint(contr)
 lmm <- lmer(
   z_P3_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
-anova_table <- anova(lmm)
-anova_table <- anova_table %>%
-  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
-anova_table <- anova_table %>%
-  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
-kable(anova_table, escape = FALSE) %>%
-  kable_styling("striped", full_width = FALSE) %>%
-  row_spec(
-    row = which(anova_table$`Pr(>F)` < 0.05),
-    color = "black",
-    background = "rgba(0,0,255,0.1)")
+anova(lmm)
 r2_nakagawa(lmm)
 
 ### Post-hoc: stimulus
@@ -247,15 +252,11 @@ interaction_contrast <- contrast(emm, interaction = list(
 summary(interaction_contrast, infer = TRUE)
 
 ### Post-hoc: group x task_utility
+emm_plot <- emmeans(lmm, ~ task_utility | group)
+plot(emm_plot)
 emm <- emmeans(lmm, ~ group * task_utility)
-plot(emm)
 task_utility_diff <- contrast(emm, method = "pairwise", by = "group")
 summary(task_utility_diff, infer = TRUE)
-group_diff <- contrast(emm, method = "pairwise", by = "task_utility")
-summary(group_diff, infer = TRUE)
-interaction_contrast <- contrast(emm, interaction = list(
-  task_utility = "pairwise", group = "pairwise"))
-summary(interaction_contrast, infer = TRUE)
 
 ## Model 5: MMN amplitude ####
 lmm <- lmer(
@@ -295,6 +296,21 @@ lmm <- lmer(
   data = mmn_difference_waves_condition)
 anova(lmm)
 r2_nakagawa(lmm)
+
+### Post-hoc: stimulus_salience
+summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
+emm <- emmeans(lmm, ~ stimulus_salience)
+plot(emm)
+
+### Post-hoc: stimulus_salience x task_utility
+emm_1 <- emmeans(lmm, ~ stimulus_salience | task_utility)
+contrast(emm_1, "pairwise")
+plot(emm_1) # stimulus salience for high/low task utility
+emm_2 <- emmeans(lmm, ~ task_utility | stimulus_salience)
+contrast(emm_2, "pairwise")
+plot(emm_2) # task utility for high/low stimulus salience
+
+
 
 ## Model 8: MMN difference wave latency ####
 lmm <- lmer(
@@ -347,7 +363,38 @@ emt
 contrast_groups <- pairs(emt, by = "task_utility")
 confint(contrast_groups)
 
-## Model 13: Manipulations on RT ####
+## Model 13: MMN amplitude on RT ####
+lmm <- lmer(
+  z_responses_rt ~ z_mmn_amplitude * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_condition)
+anova(lmm)
+r2_nakagawa(lmm)
+
+### Post-hoc: MMN amplitude x group x stimulus_salience
+emt <- emtrends(lmm, ~ group * stimulus_salience, var = "z_mmn_amplitude")
+contrast(emt, method = "pairwise") # contrast of all factor levels
+confint(contrast(emt))
+pairs(emt, by = "stimulus_salience") # group comparison
+pairs(emt, by = "group") # salience comparison
+
+## Model 14: MMN latency on RT ####
+lmm <- lmer(
+  z_responses_rt ~ z_mmn_latency * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_condition)
+anova(lmm)
+r2_nakagawa(lmm)
+
+
+
+
+lmm <- lmer(
+  z_responses_rt ~ z_mmn_latency * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_condition)
+anova(lmm)
+r2_nakagawa(lmm)
+
+
+## Model 15: Manipulations on RT ####
 lmm <- lmer(
   z_responses_rt ~ group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition)
@@ -369,11 +416,10 @@ summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRU
 
 
 
-
 # Trial Level ####
 
 
-## Model 14: SEPR ####
+## Model 16: SEPR ####
 lmm <- lmer(
   z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_trial)
@@ -435,36 +481,30 @@ interaction_contrast <- contrast(emm, interaction = list(
 summary(interaction_contrast, infer = TRUE)
 
 ## Post-hoc: stimulus x group x stimulus_salience
-emm <- emmeans(lmm, ~ stimulus | stimulus_salience | group)
-interaction_contrast <- contrast(emm, interaction = list(
-  stimulus_salience = "pairwise", stimulus = "pairwise"))
-summary(interaction_contrast, infer = TRUE)
+emm <- emmeans(lmm, ~ stimulus * stimulus_salience * group)
 
-emm <- emmeans(lmm, ~ group | stimulus | stimulus_salience)
 interaction_contrast <- contrast(emm, interaction = list(
-  stimulus_salience = "pairwise", group = "pairwise", stimulus = "pairwise"))
-summary(interaction_contrast, infer = TRUE)
+  stimulus = "pairwise", stimulus_salience = "pairwise"), by = "group")
+confint(interaction_contrast)
 
-emm <- emmeans(lmm, ~ group | stimulus | stimulus_salience)
 interaction_contrast <- contrast(emm, interaction = list(
-  stimulus_salience = "pairwise", stimulus = "pairwise"), by = "group")
+  group = "pairwise", stimulus = "pairwise", stimulus_salience = "pairwise"))
+interaction_contrast
 confint(interaction_contrast)
 
 ## Post-hoc: stimulus x group x task_utility
-emm <- emmeans(lmm, ~ group * task_utility * stimulus)
+emm <- emmeans(lmm, ~ stimulus * task_utility * group)
+
 interaction_contrast <- contrast(emm, interaction = list(
-  task_utility = "pairwise", group = "pairwise", stimulus = "pairwise"))
-summary(interaction_contrast, infer = TRUE)
+  stimulus = "pairwise", task_utility = "pairwise"), by = "group")
+confint(interaction_contrast)
 
-emm <- emmeans(lmm, ~ stimulus * group * task_utility)
-# stimulus differences within each combination of group × task_utility
-stim_diffs <- contrast(emmeans(lmm, ~ stimulus | group * task_utility), method = "pairwise")
-# stimulus differences between high and low task utility
-emm <- emmeans(lmm, ~ stimulus * group * task_utility)
-interaction_contr <- contrast(emm, interaction = list(stimulus = "pairwise", task_utility = "pairwise"), by = "group")
-confint(interaction_contr)
+interaction_contrast <- contrast(emm, interaction = list(
+  group = "pairwise", stimulus = "pairwise", task_utility = "pairwise"))
+interaction_contrast
+confint(interaction_contrast)
 
-## Model 15: BPS ####
+## Model 17: BPS ####
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_trial)
@@ -527,11 +567,12 @@ confint(contr)
 
 ### Post-hoc: group x stimulus_salience x task_utility
 emm <- emmeans(lmm, ~ task_utility | stimulus_salience * group)
+emm
 contr <- contrast(emmeans(lmm, ~ task_utility | stimulus_salience * group), method = "pairwise")
-confint(contr)
+contr
+plot(emm)
 
-
-## Model 16: P3 amplitude ####
+## Model 18: P3 amplitude ####
 lmm <- lmer(
   z_P3_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_trial)
@@ -575,18 +616,79 @@ interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
 
-### Post-hoc: stimulus x group x stimulus_salience x task_utility
-emm <- emmeans(lmm, ~ group | stimulus | stimulus_salience | task_utility)
-interaction_contrast <- contrast(emm, interaction = list(
-  task_utility = "pairwise", stimulus = "pairwise", group = "pairwise"), by = "stimulus_salience")
-interaction_contrast
+### Post-hoc: stimulus x group x task_utility
+emm <- emmeans(lmm, ~ stimulus * task_utility * group)
 
 interaction_contrast <- contrast(emm, interaction = list(
-  task_utility = "pairwise", stimulus = "pairwise"), by = c("stimulus_salience", "group"))
+  stimulus = "pairwise", task_utility = "pairwise"), by = "group")
+confint(interaction_contrast)
+
+interaction_contrast <- contrast(emm, interaction = list(
+  group = "pairwise", stimulus = "pairwise", task_utility = "pairwise"))
 interaction_contrast
 confint(interaction_contrast)
 
-## Model 17: Association: BPS-SEPR ####
+### Post-hoc: group x stimulus_salience x task_utility
+emm <- emmeans(lmm, ~ task_utility * stimulus_salience * group)
+contr <- contrast(emmeans(lmm, ~ group| stimulus_salience * task_utility), method = "pairwise")
+summary(contr, infer = TRUE)
+
+### Post-hoc: stimulus x group x stimulus_salience x task_utility
+## -> we refrain from interpreting higher (4>=) interactions
+# emm <- emmeans(lmm, ~ group | stimulus | stimulus_salience | task_utility)
+# interaction_contrast <- contrast(emm, interaction = list(
+#   task_utility = "pairwise", stimulus = "pairwise", group = "pairwise"), by = "stimulus_salience")
+# interaction_contrast
+# 
+# interaction_contrast <- contrast(emm, interaction = list(
+#   task_utility = "pairwise", stimulus = "pairwise"), by = c("stimulus_salience", "group"))
+# interaction_contrast
+# confint(interaction_contrast) # We refrain from interpreting 4 or more way interactions.
+
+## Model 19: P3 latency ####
+lmm <- lmer(
+  z_P3_latency ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial)
+anova(lmm)
+r2_nakagawa(lmm)
+
+### Post-hoc: stimulus
+summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
+
+### Post-hoc: stimulus_salience
+summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
+
+### Post-hoc: task_utility
+summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRUE)
+
+### Post-hoc: stimulus x group
+emm <- emmeans(lmm, ~ group * stimulus)
+contr <- contrast(emmeans(lmm, ~ stimulus | group), method = "pairwise")
+confint(contr)
+interaction_contrast <- contrast(emm, interaction = list(
+  stimulus = "pairwise", group = "pairwise"))
+summary(interaction_contrast, infer = TRUE)
+
+### Post-hoc: stimulus x task_utility
+emm <- emmeans(lmm, ~ stimulus * task_utility)
+stimulus_diff <- contrast(emm, method = "pairwise", by = "task_utility")
+summary(stimulus_diff, infer = TRUE)
+interaction_contrast <- contrast(emm, interaction = list(
+  stimulus = "pairwise", group = "pairwise"))
+summary(interaction_contrast, infer = TRUE)
+
+### Post-hoc: stimulus x stimulus_salience x task_utility
+emm <- emmeans(lmm, ~ stimulus | stimulus_salience | task_utility)
+
+interaction_contrast_by_salience <- contrast(emm, interaction = list(
+  task_utility = "pairwise", stimulus = "pairwise"), by = "stimulus_salience")
+interaction_contrast_by_salience
+
+interaction_contrast_by_utility <- contrast(emm, interaction = list(
+  stimulus_salience = "pairwise", stimulus = "pairwise"), by = "task_utility")
+interaction_contrast_by_utility
+
+## Model 20: Association: BPS-SEPR ####
 lmm <- lmer(
   z_rpd ~ z_pd_low * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_trial)
@@ -606,7 +708,7 @@ emt <- emtrends(lmm, ~ group * task_utility|stimulus * stimulus_salience, var = 
 emt
 pairs(emt)
 
-## Model 18: Association: SEPR-P3 amplitude ####
+## Model 21: Association: SEPR-P3 amplitude ####
 lmm <- lmer(
   z_P3_amplitude ~ z_rpd * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_trial)
@@ -621,7 +723,7 @@ emt <- emtrends(lmm, ~ group|stimulus_salience, var = "z_rpd")
 emt
 pairs(emt)
 
-## Model 19: Exploratory: BPS with 500 ms ####
+## Model 22: Exploratory: BPS with 500 ms ####
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition_500)
@@ -632,7 +734,7 @@ r2_nakagawa(lmm)
 emm <- emmeans(lmm, ~ stimulus)
 summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 
-## Model 20: Exploratory: BPS with 50 ms ####
+## Model 23: Exploratory: BPS with 50 ms ####
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_condition_50)
@@ -643,7 +745,7 @@ r2_nakagawa(lmm)
 emm <- emmeans(lmm, ~ stimulus)
 summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 
-## Model 21: Exploratory: BPS with trial_number ####
+## Model 24: Exploratory: BPS with trial_number ####
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility * trial_number + (1|id) + age + gender,
   data = et_erp_trial)
