@@ -55,32 +55,56 @@ sample_description_table
 
 # Power Analysis
 ```{r, warning=FALSE, message = FALSE, echo=FALSE, results="hide"}
-# n_size <- 143 # sample size
-# k_size <- 4 * 150 # number of trials
-# subj <- factor(1:n_size)
-# trial_id <- 1:k_size
-# condition <- c("stimulus_salience", "task_utility")
-# group <- c("ASD", "MHC", "CON")
-# subj_full <- rep(subj, k_size)
-# trial_full <- rep(trial_id, each = n_size)
-# condition_full <- rep(condition, each = k_size * n_size/2)
-# group_full <- rep(group, k_size*n_size/3) # devided by 3 bec of 3 groups
-# covars <- data.frame(
-#   id = subj_full, trial=trial_full, condition=condition_full, group=group_full)
-# fixed <- c(0.1, 0.2, 0.2, 0.2, 0.1, 0.1) # effect sizes for 6 effects (3 groups x 2 conditions)
-# rand <- list(0.05) # random intercept
-# res_sd <- 1.2 # residual standard deviation
-# model <- makeLmer(
-#   y ~ group*condition + (1|id), fixef=fixed, VarCorr=rand, sigma=res_sd, data=covars) # create model
-# summary(model)
-# 
-# power_interaction <- powerSim(model, nsim=1000, test = fcompare(y ~ group + condition))
-# power_curve_interaction <- powerCurve(model, test = fcompare(y ~ group + condition), along = "id")
-# plot(power_curve_interaction)
+n_size <- 143      # number of subjects
+k_size <- 446      # actual number of valid trials per subject
+
+# Subjects and trial IDs
+subj <- factor(1:n_size)
+trial_id <- 1:k_size
+
+# Conditions and groups
+conditions <- c("stimulus_salience", "task_utility")
+groups <- c("ASD", "MHC", "CON")
+
+# Build full vectors for the data frame
+subj_full <- rep(subj, each = k_size)                   # repeats each subject k_size times
+trial_full <- rep(trial_id, times = n_size)             # repeats trial IDs for all subjects
+condition_full <- rep(rep(conditions, length.out = k_size),
+                      times = n_size)
+group_vec <- rep(groups, length.out = n_size)           # assign each subject to a group
+group_full <- rep(group_vec, each = k_size)
+
+# Create data frame
+covars <- data.frame(
+  id = subj_full,
+  trial = trial_full,
+  condition = condition_full,
+  group = group_full)
+
+# Define model parameters
+fixed <- c(0.1, 0.1, 0.1, 0.1, 0.1, 0.1)  # effect sizes
+rand <- list(0.05)                         # random intercept
+res_sd <- 1.2                              # residual SD
+
+# Create model
+model <- makeLmer(
+  y ~ group*condition + (1|id), 
+  fixef = fixed, 
+  VarCorr = rand, 
+  sigma = res_sd, 
+  data = covars)
+summary(model)
+
+# Run power simulation
+power_interaction <- powerSim(model, nsim = 1000, test = fcompare(y ~ group + condition))
+
+# Power curve
+power_curve_interaction <- powerCurve(model, test = fcompare(y ~ group + condition), along = "id")
+plot(power_curve_interaction)
 ```
 
 ```{r, warning=FALSE, results='asis'}
-# print(power_interaction)
+print(power_interaction)
 ```
 
 # Covariate Models
