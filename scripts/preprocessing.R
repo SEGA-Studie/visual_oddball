@@ -662,6 +662,15 @@ mmn_data <- read.table(
   sep = "")
 mmn_data$id <- as.integer(sub("SEGA_?(\\d+).*", "\\1", mmn_data$File))
 
+mmn_data$`L-Peak_Detection_MMN_Standard_shigh_ulow` <- as.character(mmn_data$`L-Peak_Detection_MMN_Standard_shigh_ulow`)
+mmn_data$`L-Peak_Detection_MMN_Standard_slow_ulow` <- as.character(mmn_data$`L-Peak_Detection_MMN_Standard_slow_ulow`)
+mmn_data$`L-Peak_Detection_MMN_Oddball_shigh_ulow` <- as.character(mmn_data$`L-Peak_Detection_MMN_Oddball_shigh_ulow`)
+mmn_data$`L-Peak_Detection_MMN_Oddball_slow_ulow` <- as.character(mmn_data$`L-Peak_Detection_MMN_Oddball_slow_ulow`)
+mmn_data$`L-Peak_Detection_MMN_Standard_shigh_uhigh` <- as.character(mmn_data$`L-Peak_Detection_MMN_Standard_shigh_uhigh`)
+mmn_data$`L-Peak_Detection_MMN_Standard_slow_uhigh` <- as.character(mmn_data$`L-Peak_Detection_MMN_Standard_slow_uhigh`)
+mmn_data$`L-Peak_Detection_MMN_Oddball_shigh_uhigh` <- as.character(mmn_data$`L-Peak_Detection_MMN_Oddball_shigh_uhigh`)
+mmn_data$`L-Peak_Detection_MMN_Oddball_slow_uhigh` <- as.character(mmn_data$`L-Peak_Detection_MMN_Oddball_slow_uhigh`)
+
 mmn_reshaped <- mmn_data %>%
   select(-File) %>% 
   pivot_longer(
@@ -703,6 +712,11 @@ mmn_diff_data <- read.table(
   stringsAsFactors = FALSE,
   sep = "")
 mmn_diff_data$id <- as.integer(sub("SEGA_?(\\d+).*", "\\1", mmn_diff_data$File))
+
+mmn_diff_data$`L-Peak_Detection_shigh_uhigh_MMN_diff` <- as.character(mmn_diff_data$`L-Peak_Detection_shigh_uhigh_MMN_diff`)
+mmn_diff_data$`L-Peak_Detection_shigh_ulow_MMN_diff` <- as.character(mmn_diff_data$`L-Peak_Detection_shigh_ulow_MMN_diff`)
+mmn_diff_data$`L-Peak_Detection_slow_uhigh_MMN_diff` <- as.character(mmn_diff_data$`L-Peak_Detection_slow_uhigh_MMN_diff`)
+mmn_diff_data$`L-Peak_Detection_slow_ulow_MMN_diff` <- as.character(mmn_diff_data$`L-Peak_Detection_slow_ulow_MMN_diff`)
 
 mmn_diff_reshaped <- mmn_diff_data %>%
   select(-File) %>% 
@@ -761,6 +775,17 @@ P3_data <- read.table(
   sep = "")
 P3_data$id <- as.integer(sub("SEGA_?(\\d+).*", "\\1", P3_data$File))
 
+cols_to_convert <- c(
+  "L-Peak_Detection_P3_Standard_shigh_uhigh",
+  "L-Peak_Detection_P3_Standard_shigh_ulow",
+  "L-Peak_Detection_P3_Standard_slow_uhigh",
+  "L-Peak_Detection_P3_Standard_slow_ulow",
+  "L-Peak_Detection_P3_Oddball_shigh_uhigh",
+  "L-Peak_Detection_P3_Oddball_shigh_ulow",
+  "L-Peak_Detection_P3_Oddball_slow_uhigh",
+  "L-Peak_Detection_P3_Oddball_slow_ulow")
+P3_data[cols_to_convert] <- lapply(P3_data[cols_to_convert], as.character)
+
 P3_reshaped <- P3_data %>%
   select(-File) %>% 
   pivot_longer(
@@ -792,7 +817,6 @@ P3_reshaped <- P3_data %>%
     P3_latency = as.numeric(P3_latency),
     P3_amplitude = as.numeric(str_replace(P3_amplitude, ",", ".")))
 
-## Add EEG data to ET_df (condition level) ####
 et_erp_condition <- ET_df %>%
   left_join(
     mmn_reshaped %>%
@@ -811,11 +835,21 @@ et_erp_condition$z_responses_rt <- as.numeric(scale(et_erp_condition$responses_r
 
 saveRDS(et_erp_condition,file=paste0(output_path,'/et_erp_condition_for_analysis.rds'))
 
-## Clean up: Remove saved DRata objects in output folder
+## Clean up: Remove saved RData objects in output folder
 file.remove("output/large_object_df.RData")
 file.remove("output/large_object_df_list.RData")
 file.remove("output/large_object_list_split_trial.RData")
 file.remove("output/large_object_df_trial.RData")
+
+# Add RT per subject to merged_sample_description
+mean_rt_per_id <- et_erp_condition %>%
+  group_by(id) %>%
+  summarise(
+    mean_responses_rt = mean(responses_rt, na.rm = TRUE),
+    mean_z_responses_rt = mean(z_responses_rt, na.rm = TRUE),
+    .groups = "drop")
+merged_sample_description <- merged_sample_description %>%
+  left_join(mean_rt_per_id, by = "id")
 
 ## TRIAL LEVEL ####
 df_trial <- df_trial %>%
@@ -917,18 +951,13 @@ merged_sample_description$included_trials_et <- NA
 merged_sample_description$included_trials_eeg <- NA
 
 for (row in 1:nrow(merged_sample_description)) {
-  
   SEGA_ID <- merged_sample_description[[row, "id"]]   # scalar
-  
   id_df <- et_erp_trial[et_erp_trial$id == SEGA_ID,
                         c("z_rpd", "z_P3_amplitude")]
-  
   sum_trials_et  <- sum(!is.na(id_df$z_rpd))
   sum_trials_eeg <- sum(!is.na(id_df$z_P3_amplitude))
-  
   merged_sample_description$included_trials_et[row]  <- sum_trials_et  / 600
-  merged_sample_description$included_trials_eeg[row] <- sum_trials_eeg / 600
-}
+  merged_sample_description$included_trials_eeg[row] <- sum_trials_eeg / 600}
 et_erp_trial$id <- as.factor(et_erp_trial$id)
 merged_sample_description$id <- as.factor(merged_sample_description$id)
 
@@ -970,6 +999,7 @@ fun_return_descriptives <- function(group) {
   included_trials_eeg_sd <- round((sd(group_df$included_trials_eeg))*100, digits = 1)
   included_trials_eeg <- paste(included_trials_eeg_mean, "(", included_trials_eeg_sd, ")")
   stimulus_isi_duration <- mean_sd_str(group_df$stimulus_isi_duration)
+  reaction_time <- mean_sd_str(group_df$mean_responses_rt)
 
   group_description <- data.frame(
     n,
@@ -984,7 +1014,8 @@ fun_return_descriptives <- function(group) {
     iq_nonverbal,
     included_trials_et,
     included_trials_eeg,
-    stimulus_isi_duration)
+    stimulus_isi_duration,
+    reaction_time)
   t(group_description)}
 
 # Apply for each group
@@ -1020,6 +1051,8 @@ included_trials_eeg_anova <- aov(included_trials_eeg ~ group, data = merged_samp
 included_trials_eeg_p <- summary(included_trials_eeg_anova)[[1]][["Pr(>F)"]][[1]]
 stimulus_isi_duration_anova <- aov(stimulus_isi_duration ~ group, data = merged_sample_description)
 stimulus_isi_duration_anova_p <- summary(stimulus_isi_duration_anova)[[1]][["Pr(>F)"]][[1]]
+reaction_time_anova <- aov(mean_responses_rt ~ group, data = merged_sample_description)
+reaction_time_anova_p <- summary(reaction_time_anova)[[1]][["Pr(>F)"]][[1]]
 
 p_values <- c(
   NA,
@@ -1034,7 +1067,8 @@ p_values <- c(
   iq_nonverbal_anova_p,
   included_trials_et_p,
   included_trials_eeg_p,
-  stimulus_isi_duration_anova_p)
+  stimulus_isi_duration_anova_p,
+  reaction_time_anova_p)
 
 p_value <- sapply(p_values, function(p) {
   if (is.na(p)) {
@@ -1077,7 +1111,8 @@ variables <- c(
   "iq_nonverbal_estimate",
   "included_trials_et",
   "included_trials_eeg",
-  "stimulus_isi_duration")
+  "stimulus_isi_duration",
+  "mean_responses_rt")
 
 # Function for t-test p-values
 get_pvalues <- function(var_name) {
@@ -1115,9 +1150,11 @@ p_group_comp_formatted
 sample_table <- cbind(asd_description, con_description, mhc_description, p_value, p_group_comp_formatted)
 
 rownames(sample_table)[rownames(sample_table) == "gender_f_m"] <- "gender (f/m)"
-rownames(sample_table)[rownames(sample_table) == "stimulus_isi_duration"] <- "stimulus_isi_duration [ vscs]"
+rownames(sample_table)[rownames(sample_table) == "stimulus_isi_duration"] <- "stimulus_isi_duration [s]"
 rownames(sample_table)[rownames(sample_table) == "included_trials_et"] <- "included_trials_et [%]"
 rownames(sample_table)[rownames(sample_table) == "included_trials_eeg"] <- "included_trials_eeg [%]"
+rownames(sample_table)[rownames(sample_table) == "reaction_time"] <- "reaction time"
+
 
 colnames(sample_table)[colnames(sample_table) == "p_value"] <- "Overall p value"
 
