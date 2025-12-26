@@ -185,7 +185,7 @@ pupil_plot_clean <- pupil_by_condition +
     color = guide_legend(title = NULL, override.aes = list(fill = "white", alpha = 1)),
     linetype = guide_legend(title = NULL, override.aes = list(color = "black", fill = "white", alpha = 1))
   ) +
-  theme(plot.margin = margin(t = 0, r = 0, b = 0, l = 0))
+  theme(plot.margin = margin(t = 0, r = 20, b = 0, l = 0))
 
 # --- 2. P3 plot without legend ---
 P3_by_condition_clean <- P3_by_condition +
@@ -199,7 +199,7 @@ P3_by_condition_clean <- P3_by_condition +
     panel.border = element_blank()
   ) +
   coord_cartesian(xlim = c(min(df_all$Time), max(df_all$Time))) +
-  theme(plot.margin = margin(t = 0, r = 0, b = 0, l = 0))
+  theme(plot.margin = margin(t = 0, r = 0, b = 0, l = 20))
 
 # --- 3. Combine plots with collected legend at the very right ---
 combined_plot <- pupil_plot_clean + P3_by_condition_clean +
