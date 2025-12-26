@@ -1,6 +1,5 @@
 # ===========================================================
-# Script purpose: SEGA PROJECT - VISUAL ODDBALL -
-# ANALYSIS
+# Script purpose: SEGA PROJECT - VISUAL ODDBALL - ANALYSIS
 # Author: Anna K. Müller
 # Date Created: `r paste(Sys.Date())`
 # Email: anna.mueller@med.uni-frankfurt.de
@@ -19,6 +18,7 @@ library(emmeans) # post-hoc tests
 # library(simr) # power analysis
 library(ggplot2)
 library(tidyr)
+library(cowplot)
 
 # Make sure global packages are visible inside renv
 .libPaths(c("/opt/homebrew/lib/R/4.5/site-library", .libPaths()))
@@ -89,7 +89,6 @@ anova(lmm)
 r2_nakagawa(lmm)
 
 ## Power analysis ####
-
 # average no of valid eeg trials per subject (instead of 600 trials)
 avg_valid_trials <- et_erp_trial %>%
   group_by(id) %>%
@@ -181,7 +180,7 @@ interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
 
-emm <- emmeans(lmm, ~ stimulus|task_utility)
+emm <- emmeans(lmm, ~ stimulus|stimulus_salience)
 contr <- contrast(emm, method = "pairwise")
 confint(contr)
 
@@ -805,128 +804,8 @@ summary(emtrends(lmm, ~ trial_number, var = "trial_number"), infer = T)
 
 ## Plot: Manipulation Effects by group ####
 # Create condition factor with descriptive labels
-et_long <- et_erp_condition %>%
-  mutate(
-    condition = interaction(stimulus_salience, task_utility, sep = "_")
-  ) %>%
-  mutate(
-    condition = factor(
-      condition,
-      levels = c("low_low", "low_high", "high_low", "high_high"),
-      labels = c(
-        "Low Salience / Low Utility",
-        "Low Salience / High Utility",
-        "High Salience / Low Utility",
-        "High Salience / High Utility"
-      )
-    )
-  ) %>%
-  # Gather all three measures into long format
-  pivot_longer(
-    cols = c(z_rpd, z_P3_amplitude, z_pd_low),
-    names_to = "measure",
-    values_to = "value"
-  ) %>%
-  # Average per subject × group × condition × measure
-  group_by(id, group, condition, measure) %>%
-  summarise(value = mean(value, na.rm = TRUE), .groups = "drop") %>%
-  # Make measure factor for ordering/labels
-  mutate(measure = factor(measure, 
-                          levels = c("z_rpd", "z_P3_amplitude", "z_pd_low"),
-                          labels = c("z_rPD", "z P3 Amplitude", "z PD Low")))
-
-
-
-ggplot(et_long, aes(x = group, y = value, fill = group)) +
-  geom_boxplot(width = 0.6, outlier.shape = NA) +
-  geom_jitter(aes(color = group), width = 0.15, alpha = 0.5, size = 1.5) +
-  facet_grid(measure ~ condition, scales = "fixed") +  # 3 rows × 4 columns
-  labs(x = "Group", y = "Value", fill = "Group") +
-  theme_minimal(base_size = 13) +
-  theme(
-    panel.spacing = unit(1.5, "cm"),
-    panel.border = element_rect(color = "black", fill = NA, size = 0.8),
-    strip.background = element_rect(fill = "lightgray", color = "black", size = 0.8),
-    strip.text = element_text(face = "bold", hjust = 0, vjust = 0.5)
-  ) +
-  guides(color = "none")
-
-
-
-
-## NEW 2025-12-17
-
-
-et_long <- et_erp_condition %>%
-  mutate(
-    condition = interaction(stimulus_salience, task_utility, sep = "_")
-  ) %>%
-  mutate(
-    condition = factor(
-      condition,
-      levels = c("low_low", "low_high", "high_low", "high_high"),
-      labels = c(
-        "low salience / low utility",
-        "low salience / high utility",
-        "high salience / low utility",
-        "high salience / high utility"
-      )
-    )
-  ) %>%
-  pivot_longer(
-    cols = c(z_rpd, z_P3_amplitude, z_pd_low),
-    names_to = "measure",
-    values_to = "value"
-  ) %>%
-  group_by(id, group, condition, measure) %>%
-  summarise(value = mean(value, na.rm = TRUE), .groups = "drop") %>%
-  mutate(
-    measure = factor(
-      measure,
-      levels = c("z_rpd", "z_P3_amplitude", "z_pd_low"),
-      labels = c("SEPR [z]", "P3 amplitude [z]", "BPS [z]")
-    )
-  )
-
-ggplot(et_long, aes(x = group, y = value, fill = group)) +
-  geom_boxplot(width = 0.6, outlier.shape = NA) +
-  geom_jitter(
-    aes(color = group),
-    width = 0.15,
-    alpha = 0.5,
-    size = 1.5
-  ) +
-  facet_grid(
-    measure ~ condition,
-    scales = "free_y",
-    switch = "y"
-  ) +
-  labs(
-    x = NULL,
-    y = NULL
-  ) +
-  theme_minimal(base_size = 13) +
-  theme(
-    panel.spacing = unit(1.5, "cm"),
-    panel.border = element_rect(color = "black", fill = NA, size = 0.8),
-    panel.grid.major = element_line(color = "grey80", linewidth = 0.5),
-    panel.grid.minor = element_line(color = "grey90", linewidth = 0.3),
-    strip.background = element_rect(fill = "lightgray", color = "black", size = 0.8),
-    strip.text = element_text(face = "bold", hjust = 0.5, vjust = 0.5),
-    strip.placement = "outside",
-    axis.text.y = element_text(),
-    legend.position = "none"
-  ) +
-  guides(color = "none")
-
-### Last
-library(ggplot2)
-library(dplyr)
-library(cowplot)
-
 # Function to create a facet violin plot for any variable
 plot_variable_violin <- function(df, var, y_label) {
-  
   # Average across stimulus
   df_avg <- df %>%
     group_by(id, group, stimulus_salience, task_utility) %>%
@@ -934,9 +813,7 @@ plot_variable_violin <- function(df, var, y_label) {
     mutate(
       stimulus_salience = factor(stimulus_salience, levels = c("high", "low")),
       task_utility = factor(task_utility, levels = c("high", "low")),
-      group = factor(group, levels = c("ASD", "CON", "MHC"))
-    )
-  
+      group = factor(group, levels = c("ASD", "CON", "MHC")))
   # Violin plot
   p <- ggplot(df_avg, aes(x = group, y = .data[[var]], fill = group)) +
     geom_violin(trim = FALSE, alpha = 0.7) +
@@ -944,17 +821,14 @@ plot_variable_violin <- function(df, var, y_label) {
     facet_grid(task_utility ~ stimulus_salience,
                labeller = labeller(
                  stimulus_salience = c(high = "High", low = "Low"),
-                 task_utility = c(high = "High", low = "Low")
-               ),
+                 task_utility = c(high = "High", low = "Low")),
                switch = "y") +
     theme_classic(base_size = 14) +
     theme(
       strip.text = element_text(face = "bold"),
       legend.position = "none",
       panel.border = element_rect(color = "black", fill = NA, size = 1),
-      panel.spacing = unit(1, "lines")
-    )
-  
+      panel.spacing = unit(1, "lines"))
   # Outer headers
   top_header <- ggdraw() + draw_label("Stimulus Salience", fontface = 'bold', size = 16)
   left_header <- ggdraw() + draw_label("Task Utility", fontface = 'bold', size = 16, angle = 90)
@@ -964,11 +838,8 @@ plot_variable_violin <- function(df, var, y_label) {
     left_header, p,
     ncol = 2, nrow = 2,
     rel_widths = c(0.1, 1),
-    rel_heights = c(0.1, 1)
-  )
-  
-  return(final_plot)
-}
+    rel_heights = c(0.1, 1))
+  return(final_plot)}
 
 # Create violin plots for the three variables
 plot_SEPR_v <- plot_variable_violin(et_erp_condition, "z_rpd", "SEPR [z]")
@@ -979,10 +850,7 @@ plot_PD_v <- plot_variable_violin(et_erp_condition, "z_pd_low", "BPS [z]")
 final_combined_violin <- plot_grid(plot_SEPR_v, plot_P3_v, plot_PD_v, ncol = 3, align = "hv")
 final_combined_violin
 
-library(ggplot2)
-library(cowplot)
-
-# Unsichtbarer Spacer-Plot
+# Non-visible space plot to increase space between 3 plots
 spacer <- ggplot() + theme_void()
 
 # Combine plots with BPS in the middle and P3 on the right
@@ -991,8 +859,7 @@ final_combined_violin <- plot_grid(
   plot_PD_v, spacer,
   plot_P3_v,
   ncol = 5,              # 5 columns: Plot, Spacer, Plot, Spacer, Plot
-  rel_widths = c(1, 0.1, 1, 0.1, 1),  # equal spacing
-  align = "hv"
-)
+  rel_widths = c(1, 0.1, 1, 0.1, 1),
+  align = "hv")
 
 final_combined_violin
