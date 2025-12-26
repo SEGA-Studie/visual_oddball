@@ -1,5 +1,3 @@
-This is the README file.
-
 ## Project Environment
 This R project uses **`renv`** to manage its package dependencies. The `renv` setup ensures that the exact package versions required for this project are recorded and can be restored easily, making the project reproducible across different machines.
 
@@ -15,12 +13,28 @@ Rproject/
 ├── scripts/
 │   ├── preprocessing.R
 │   └── analysis.R
+│   └── plot.R
 ├── data/
-│   └── pupillometry
-│   └── eeg
-│   └── task_data
+│   ├── pupillometry
+│   ├── eeg/
+│   │   └── bva_export
+│   ├── task_data
 │   └── sample_description
 ├── output/
 ├── .Rprofile
 ├── README.md
 └── renv.lock
+```
+
+## Render .Rmd Files
+
+- **Knit button in RStudio**:   
+rendered HTML/PDF is saved in the same directory as the script  
+- **Console command**:   
+saves the document in the folder *output*
+
+```r
+rmarkdown::render(
+  input = "scripts/visual_oddball_results.Rmd",
+  output_dir = "output"
+)
