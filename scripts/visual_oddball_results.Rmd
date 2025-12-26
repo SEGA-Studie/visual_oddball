@@ -27,9 +27,12 @@ library(emmeans) # post-hoc tests
 # Make sure global packages are visible inside renv
 .libPaths(c("/opt/homebrew/lib/R/4.5/site-library", .libPaths()))
 library(simr) # fortran toolchain issue on M2 mac
+library(ggplot2)
+library(tidyr)
+library(cowplot)
 
 # Set working directory
-setwd(here::here())
+#setwd(here::here())
 
 # Paths
 if (Sys.info()["sysname"] == "Darwin") {
@@ -55,56 +58,56 @@ sample_description_table
 
 # Power Analysis
 ```{r, warning=FALSE, message = FALSE, echo=FALSE, results="hide"}
-n_size <- 143      # number of subjects
-k_size <- 446      # actual number of valid trials per subject
-
-# Subjects and trial IDs
-subj <- factor(1:n_size)
-trial_id <- 1:k_size
-
-# Conditions and groups
-conditions <- c("stimulus_salience", "task_utility")
-groups <- c("ASD", "MHC", "CON")
-
-# Build full vectors for the data frame
-subj_full <- rep(subj, each = k_size)                   # repeats each subject k_size times
-trial_full <- rep(trial_id, times = n_size)             # repeats trial IDs for all subjects
-condition_full <- rep(rep(conditions, length.out = k_size),
-                      times = n_size)
-group_vec <- rep(groups, length.out = n_size)           # assign each subject to a group
-group_full <- rep(group_vec, each = k_size)
-
-# Create data frame
-covars <- data.frame(
-  id = subj_full,
-  trial = trial_full,
-  condition = condition_full,
-  group = group_full)
-
-# Define model parameters
-fixed <- c(0.1, 0.1, 0.1, 0.1, 0.1, 0.1)  # effect sizes
-rand <- list(0.05)                         # random intercept
-res_sd <- 1.2                              # residual SD
-
-# Create model
-model <- makeLmer(
-  y ~ group*condition + (1|id), 
-  fixef = fixed, 
-  VarCorr = rand, 
-  sigma = res_sd, 
-  data = covars)
-summary(model)
-
-# Run power simulation
-power_interaction <- powerSim(model, nsim = 1000, test = fcompare(y ~ group + condition))
-
-# Power curve
-power_curve_interaction <- powerCurve(model, test = fcompare(y ~ group + condition), along = "id")
-plot(power_curve_interaction)
+# n_size <- 143      # number of subjects
+# k_size <- 446      # actual number of valid trials per subject
+# 
+# # Subjects and trial IDs
+# subj <- factor(1:n_size)
+# trial_id <- 1:k_size
+# 
+# # Conditions and groups
+# conditions <- c("stimulus_salience", "task_utility")
+# groups <- c("ASD", "MHC", "CON")
+# 
+# # Build full vectors for the data frame
+# subj_full <- rep(subj, each = k_size)                   # repeats each subject k_size times
+# trial_full <- rep(trial_id, times = n_size)             # repeats trial IDs for all subjects
+# condition_full <- rep(rep(conditions, length.out = k_size),
+#                       times = n_size)
+# group_vec <- rep(groups, length.out = n_size)           # assign each subject to a group
+# group_full <- rep(group_vec, each = k_size)
+# 
+# # Create data frame
+# covars <- data.frame(
+#   id = subj_full,
+#   trial = trial_full,
+#   condition = condition_full,
+#   group = group_full)
+# 
+# # Define model parameters
+# fixed <- c(0.1, 0.1, 0.1, 0.1, 0.1, 0.1)  # effect sizes
+# rand <- list(0.05)                         # random intercept
+# res_sd <- 1.2                              # residual SD
+# 
+# # Create model
+# model <- makeLmer(
+#   y ~ group*condition + (1|id), 
+#   fixef = fixed, 
+#   VarCorr = rand, 
+#   sigma = res_sd, 
+#   data = covars)
+# summary(model)
+# 
+# # Run power simulation
+# power_interaction <- powerSim(model, nsim = 1000, test = fcompare(y ~ group + condition))
+# 
+# # Power curve
+# power_curve_interaction <- powerCurve(model, test = fcompare(y ~ group + condition), along = "id")
+# plot(power_curve_interaction)
 ```
 
 ```{r, warning=FALSE, results='asis'}
-print(power_interaction)
+#print(power_interaction)
 ```
 
 # Covariate Models
@@ -284,7 +287,7 @@ interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
 
-emm <- emmeans(lmm, ~ stimulus|task_utility)
+emm <- emmeans(lmm, ~ stimulus|stimulus_salience)
 contr <- contrast(emm, method = "pairwise")
 confint(contr)
 ```
@@ -296,6 +299,7 @@ emm <- emmeans(lmm, ~ stimulus * task_utility)
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
+
 emm <- emmeans(lmm, ~ stimulus|task_utility)
 contr <- contrast(emm, method = "pairwise")
 confint(contr)
@@ -1350,4 +1354,66 @@ r2_nakagawa(lmm)
 ### Post-hoc: trial_number
 ```{r, warning=FALSE}
 summary(emtrends(lmm, ~ trial_number, var = "trial_number"), infer = T)
+```
+# Plot: Manipulation x group interaction
+```{r, warning=FALSE, fig.width=14, fig.height=6, out.width="100%"}
+## Plot: Manipulation Effects by group ####
+# Function to create a facet violin plot for any variable
+plot_variable_violin <- function(df, var, y_label) {
+  # Average across stimulus
+  df_avg <- df %>%
+    group_by(id, group, stimulus_salience, task_utility) %>%
+    summarise(!!var := mean(.data[[var]], na.rm = TRUE), .groups = "drop") %>%
+    mutate(
+      stimulus_salience = factor(stimulus_salience, levels = c("high", "low")),
+      task_utility = factor(task_utility, levels = c("high", "low")),
+      group = factor(group, levels = c("ASD", "CON", "MHC")))
+  # Violin plot
+  p <- ggplot(df_avg, aes(x = group, y = .data[[var]], fill = group)) +
+    geom_violin(trim = FALSE, alpha = 0.7) +
+    labs(x = " ", y = y_label) +
+    facet_grid(task_utility ~ stimulus_salience,
+               labeller = labeller(
+                 stimulus_salience = c(high = "High", low = "Low"),
+                 task_utility = c(high = "High", low = "Low")),
+               switch = "y") +
+    theme_classic(base_size = 14) +
+    theme(
+      strip.text = element_text(face = "bold"),
+      legend.position = "none",
+      panel.border = element_rect(color = "black", fill = NA, size = 1),
+      panel.spacing = unit(1, "lines"))
+  # Outer headers
+  top_header <- ggdraw() + draw_label("Stimulus Salience", fontface = 'bold', size = 16)
+  left_header <- ggdraw() + draw_label("Task Utility", fontface = 'bold', size = 16, angle = 90)
+  
+  final_plot <- plot_grid(
+    NULL, top_header,
+    left_header, p,
+    ncol = 2, nrow = 2,
+    rel_widths = c(0.1, 1),
+    rel_heights = c(0.1, 1))
+  return(final_plot)}
+
+# Create violin plots for the three variables
+plot_SEPR_v <- plot_variable_violin(et_erp_condition, "z_rpd", "SEPR [z]")
+plot_P3_v <- plot_variable_violin(et_erp_condition, "z_P3_amplitude", "P3 Amplitude [z]")
+plot_PD_v <- plot_variable_violin(et_erp_condition, "z_pd_low", "BPS [z]")
+
+# Combine all three side by side
+final_combined_violin <- plot_grid(plot_SEPR_v, plot_P3_v, plot_PD_v, ncol = 3, align = "hv")
+
+# Non-visible space plot to increase space between 3 plots
+spacer <- ggplot() + theme_void()
+
+# Combine plots with BPS in the middle and P3 on the right
+final_combined_violin <- plot_grid(
+  plot_SEPR_v, spacer,
+  plot_PD_v, spacer,
+  plot_P3_v,
+  ncol = 5,              # 5 columns: Plot, Spacer, Plot, Spacer, Plot
+  rel_widths = c(1, 0.1, 1, 0.1, 1),
+  align = "hv")
+
+final_combined_violin
 ```
