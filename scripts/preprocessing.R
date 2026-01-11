@@ -491,9 +491,6 @@ df_trial$responses_rt <- as.numeric(gsub("\\[|\\]", "", df_trial$responses_rt)) 
 df_trial$responses_rt <- df_trial$responses_rt * 1000 # in ms
 df_trial$id <- as.factor(df_trial$id)
 
-# Can be used to skip preprocessing and directly read data from .rds file:
-# saveRDS(df_trial,file=paste0(output_path,'/preprocessed_df_trial.rds'))
-
 ## DEMOGRAPHICS ####
 sample_description_data <- read_csv(here(
   "data", "sample_description", "checkliste.csv"),
@@ -576,7 +573,7 @@ df_trial$id <- as.factor(df_trial$id)
 ET_only_oddball_phases <- df_trial %>%
   filter(grepl("oddball_", phase) & !grepl("practoddball_", phase))
 
-### Keep only reaction times between 200-1500 ms since trial start stimulus onset in oddball trials
+### Keep only reaction times between 200-1500 ms
 ET_only_oddball_phases$rt_before <- ET_only_oddball_phases$responses_rt
 n_before <- sum(!is.na(ET_only_oddball_phases$rt_before)) # before applied exclusion criteria
 
@@ -762,7 +759,7 @@ rm(mmn_diff_reshaped)
 mmn_diff_df$z_mmn_latency <- as.numeric(scale(mmn_diff_df$mmn_latency))
 mmn_diff_df$z_mmn_amplitude <- as.numeric(scale(mmn_diff_df$mmn_amplitude))
 
-saveRDS(mmn_diff_df,file=paste0(output_path,'/mmn_difference_waves_condition'))
+saveRDS(mmn_diff_df,file=paste0(output_path,'/mmn_difference_waves_condition.rds'))
 
 # P3
 P3_data <- read.table(
@@ -852,34 +849,35 @@ merged_sample_description <- merged_sample_description %>%
   left_join(mean_rt_per_id, by = "id")
 
 ## TRIAL LEVEL ####
-df_trial <- df_trial %>%
+ET_only_oddball_phases <- ET_only_oddball_phases %>%
   left_join(
     merged_sample_description %>%
       select(id, group, age, gender = Geschlecht_Index, iq_verbal_estimate, iq_nonverbal_estimate),
     by = "id")
 
 # z-standardization
-df_trial$z_pd_low <- as.numeric(scale(df_trial$pd_low))
-df_trial$z_rpd <- as.numeric(scale(df_trial$rpd))
+ET_only_oddball_phases$z_pd_low <- as.numeric(scale(ET_only_oddball_phases$pd_low))
+ET_only_oddball_phases$z_rpd <- as.numeric(scale(ET_only_oddball_phases$rpd))
+ET_only_oddball_phases$z_responses_rt <- as.numeric(scale(ET_only_oddball_phases$responses_rt))
 
 # data types
-df_trial$phase <- as.factor(df_trial$phase)
-df_trial$stimulus_salience <- as.factor(df_trial$stimulus_salience)
-df_trial$task_utility <- as.factor(df_trial$task_utility)
-df_trial$trial <- as.factor(df_trial$trial)
+ET_only_oddball_phases$phase <- as.factor(ET_only_oddball_phases$phase)
+ET_only_oddball_phases$stimulus_salience <- as.factor(ET_only_oddball_phases$stimulus_salience)
+ET_only_oddball_phases$task_utility <- as.factor(ET_only_oddball_phases$task_utility)
+ET_only_oddball_phases$trial <- as.factor(ET_only_oddball_phases$trial)
 
 # df_trial_only_oddball_blocks = subset of df_trial with exclusively oddball phase
-nrow(df_trial) # check before filtering
-unique(df_trial$phase) # check before filtering (should incl. all phases, e. g. baseline, practoddball)
-df_trial_only_oddball_blocks <- df_trial %>%
-  filter(grepl("oddball_", phase) & !grepl("practoddball_", phase)) %>%
-  mutate(phase = droplevels(phase))
-nrow(df_trial_only_oddball_blocks) # check after filtering
-unique(df_trial_only_oddball_blocks$phase) # check after filtering (should only be oddball phases)
-table(df_trial_only_oddball_blocks$id) # check: should be 600 trials/id
+# nrow(df_trial) # check before filtering
+# unique(df_trial$phase) # check before filtering (should incl. all phases, e. g. baseline, practoddball)
+# df_trial_only_oddball_blocks <- df_trial %>%
+#   filter(grepl("oddball_", phase) & !grepl("practoddball_", phase)) %>%
+#   mutate(phase = droplevels(phase))
+# nrow(df_trial_only_oddball_blocks) # check after filtering
+# unique(df_trial_only_oddball_blocks$phase) # check after filtering (should only be oddball phases)
+# table(df_trial_only_oddball_blocks$id) # check: should be 600 trials/id
 
 # rename trial -> stimulus + loose unused factor levels
-df_trial_only_oddball_blocks <- df_trial_only_oddball_blocks %>%
+ET_only_oddball_phases <- ET_only_oddball_phases %>%
   rename(stimulus = trial) %>%        # rename column
   mutate(stimulus = droplevels(stimulus))  # drop unused factor levels
 
@@ -917,24 +915,22 @@ P3_single_trial_data <- P3_single_trial_data %>%
     P3_amplitude = `MaxP3-V`)
 
 # Keep only rows with valid segments per id
-# (Segments present in df_trial_only_oddball_blocks)
-valid_segments <- df_trial_only_oddball_blocks %>%
+# (Segments present in ET_only_oddball_phases)
+valid_segments <- ET_only_oddball_phases %>%
   select(id, oddball_trial_counter)
 
 P3_single_trial_data <- P3_single_trial_data %>%
   inner_join(valid_segments, 
              by = c("id" = "id", "Segment" = "oddball_trial_counter"))
 
-# Merge P3 data into df_trial_only_oddball_blocks
-#    Keep all ERP trials; unmatched P3 data will be NA
-et_erp_trial <- df_trial_only_oddball_blocks %>%
+# Merge P3 data with ET_only_oddball_phases to et_erp_trial
+et_erp_trial <- ET_only_oddball_phases %>%
   left_join(P3_single_trial_data %>% select(id, Segment, "P3_latency", "P3_amplitude"), 
             by = c("id" = "id", "oddball_trial_counter" = "Segment"))
 
 # z-standardization of P3 amplitude + latency
 et_erp_trial$P3_amplitude <- as.numeric(as.character(et_erp_trial$P3_amplitude))
 et_erp_trial$P3_latency <- as.numeric(as.character(et_erp_trial$P3_latency))
-
 et_erp_trial$z_P3_amplitude <- as.numeric(scale(et_erp_trial$P3_amplitude))
 et_erp_trial$z_P3_latency <- as.numeric(scale(et_erp_trial$P3_latency))
 
