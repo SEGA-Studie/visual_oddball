@@ -12,6 +12,7 @@ output:
     code_folding: hide
 ---
 
+# Setup
 ```{r setup, include = FALSE, warning = FALSE}
 knitr::opts_chunk$set(warning = FALSE, message = FALSE)
 # Load libraries
@@ -58,56 +59,56 @@ sample_description_table
 
 # Power Analysis
 ```{r, warning=FALSE, message = FALSE, echo=FALSE, results="hide"}
-# n_size <- 143      # number of subjects
-# k_size <- 446      # actual number of valid trials per subject
-# 
-# # Subjects and trial IDs
-# subj <- factor(1:n_size)
-# trial_id <- 1:k_size
-# 
-# # Conditions and groups
-# conditions <- c("stimulus_salience", "task_utility")
-# groups <- c("ASD", "MHC", "CON")
-# 
-# # Build full vectors for the data frame
-# subj_full <- rep(subj, each = k_size)                   # repeats each subject k_size times
-# trial_full <- rep(trial_id, times = n_size)             # repeats trial IDs for all subjects
-# condition_full <- rep(rep(conditions, length.out = k_size),
-#                       times = n_size)
-# group_vec <- rep(groups, length.out = n_size)           # assign each subject to a group
-# group_full <- rep(group_vec, each = k_size)
-# 
-# # Create data frame
-# covars <- data.frame(
-#   id = subj_full,
-#   trial = trial_full,
-#   condition = condition_full,
-#   group = group_full)
-# 
-# # Define model parameters
-# fixed <- c(0.1, 0.1, 0.1, 0.1, 0.1, 0.1)  # effect sizes
-# rand <- list(0.05)                         # random intercept
-# res_sd <- 1.2                              # residual SD
-# 
-# # Create model
-# model <- makeLmer(
-#   y ~ group*condition + (1|id), 
-#   fixef = fixed, 
-#   VarCorr = rand, 
-#   sigma = res_sd, 
-#   data = covars)
-# summary(model)
-# 
-# # Run power simulation
-# power_interaction <- powerSim(model, nsim = 1000, test = fcompare(y ~ group + condition))
-# 
-# # Power curve
-# power_curve_interaction <- powerCurve(model, test = fcompare(y ~ group + condition), along = "id")
-# plot(power_curve_interaction)
+n_size <- 143      # number of subjects
+k_size <- 446      # actual number of valid trials per subject
+
+# Subjects and trial IDs
+subj <- factor(1:n_size)
+trial_id <- 1:k_size
+
+# Conditions and groups
+conditions <- c("stimulus_salience", "task_utility")
+groups <- c("ASD", "MHC", "CON")
+
+# Build full vectors for the data frame
+subj_full <- rep(subj, each = k_size)                   # repeats each subject k_size times
+trial_full <- rep(trial_id, times = n_size)             # repeats trial IDs for all subjects
+condition_full <- rep(rep(conditions, length.out = k_size),
+                      times = n_size)
+group_vec <- rep(groups, length.out = n_size)           # assign each subject to a group
+group_full <- rep(group_vec, each = k_size)
+
+# Create data frame
+covars <- data.frame(
+  id = subj_full,
+  trial = trial_full,
+  condition = condition_full,
+  group = group_full)
+
+# Define model parameters
+fixed <- c(0.1, 0.1, 0.1, 0.1, 0.1, 0.1)  # effect sizes
+rand <- list(0.05)                         # random intercept
+res_sd <- 1.2                              # residual SD
+
+# Create model
+model <- makeLmer(
+  y ~ group*condition + (1|id),
+  fixef = fixed,
+  VarCorr = rand,
+  sigma = res_sd,
+  data = covars)
+summary(model)
+
+# Run power simulation
+power_interaction <- powerSim(model, nsim = 1000, test = fcompare(y ~ group + condition))
+
+# Power curve
+power_curve_interaction <- powerCurve(model, test = fcompare(y ~ group + condition), along = "id")
+plot(power_curve_interaction)
 ```
 
 ```{r, warning=FALSE, results='asis'}
-#print(power_interaction)
+print(power_interaction)
 ```
 
 # Covariate Models
@@ -221,6 +222,7 @@ lmm <- lmer(
 anova(lmm)
 r2_nakagawa(lmm)
 ```
+
 
 
 # Condition Level
@@ -1208,6 +1210,139 @@ interaction_contrast_by_salience
 interaction_contrast_by_utility <- contrast(emm, interaction = list(
   stimulus_salience = "pairwise", stimulus = "pairwise"), by = "task_utility")
 interaction_contrast_by_utility
+```
+
+## SEPR on RT
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_responses_rt ~ z_rpd * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial)
+anova_table <- anova(lmm)
+anova_table <- anova_table %>%
+  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
+anova_table <- anova_table %>%
+  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
+kable(anova_table, escape = FALSE) %>%
+  kable_styling("striped", full_width = FALSE) %>%
+  row_spec(
+    row = which(anova_table$`Pr(>F)` < 0.05),
+    color = "black",
+    background = "rgba(0,0,255,0.1)")
+r2_nakagawa(lmm)
+```
+
+### SEPR
+```{r, warning=FALSE}
+summary(emtrends(lmm, ~ z_rpd, var = "z_rpd"), infer = T)
+```
+
+### SEPR x stimulus_salience x task_utility
+```{r, warning=FALSE}
+emm <- emtrends(lmm, ~ task_utility | stimulus_salience, var = "z_rpd")
+summary(emm, infer = TRUE)
+contrast(emm, "pairwise")
+confint(contrast(emm, "pairwise"))
+plot(emm)
+
+emm <- emtrends(lmm, ~ stimulus_salience| task_utility, var = "z_rpd")
+summary(emm, infer = TRUE)
+contrast(emm, "pairwise")
+confint(contrast(emm, "pairwise"))
+plot(emm)
+```
+
+## BPS on RT
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_responses_rt ~ z_pd_low * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial)
+anova_table <- anova(lmm)
+anova_table <- anova_table %>%
+  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
+anova_table <- anova_table %>%
+  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
+kable(anova_table, escape = FALSE) %>%
+  kable_styling("striped", full_width = FALSE) %>%
+  row_spec(
+    row = which(anova_table$`Pr(>F)` < 0.05),
+    color = "black",
+    background = "rgba(0,0,255,0.1)")
+r2_nakagawa(lmm)
+```
+
+### BPs x group x stimulus_salience
+```{r, warning=FALSE}
+emm <- emtrends(lmm, ~ group | stimulus_salience, var = "z_pd_low")
+summary(emm, infer = TRUE)
+contrast(emm, "pairwise")
+confint(contrast(emm, "pairwise"))
+plot(emm)
+```
+
+## P3 amplitude on RT
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_responses_rt ~ z_P3_amplitude * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial)
+anova_table <- anova(lmm)
+anova_table <- anova_table %>%
+  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
+anova_table <- anova_table %>%
+  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
+kable(anova_table, escape = FALSE) %>%
+  kable_styling("striped", full_width = FALSE) %>%
+  row_spec(
+    row = which(anova_table$`Pr(>F)` < 0.05),
+    color = "black",
+    background = "rgba(0,0,255,0.1)")
+r2_nakagawa(lmm)
+```
+
+### P3 amplitude
+```{r, warning=FALSE}
+summary(emtrends(lmm, ~ z_P3_amplitude, var = "z_P3_amplitude"), infer = T)
+```
+
+### P3 amplitude x group x stimulus_salience
+```{r, warning=FALSE}
+emm <- emtrends(lmm, ~ group | stimulus_salience, var = "z_P3_amplitude")
+summary(emm, infer = TRUE)
+contrast(emm, "pairwise")
+confint(contrast(emm, "pairwise"))
+plot(emm)
+```
+
+### amplitude x stimulus_salience x task_utility
+```{r, warning=FALSE}
+emm <- emtrends(lmm, ~ task_utility | stimulus_salience, var = "z_P3_amplitude")
+summary(emm, infer = TRUE)
+contrast(emm, "pairwise")
+confint(contrast(emm, "pairwise"))
+plot(emm)
+```
+
+## P3 latency on RT
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_responses_rt ~ z_P3_latency * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial)
+anova_table <- anova(lmm)
+anova_table <- anova_table %>%
+  mutate(`Pr(>F)` = as.numeric(`Pr(>F)`))
+anova_table <- anova_table %>%
+  mutate(`p.value` = sprintf("%.3f", `Pr(>F)`))
+kable(anova_table, escape = FALSE) %>%
+  kable_styling("striped", full_width = FALSE) %>%
+  row_spec(
+    row = which(anova_table$`Pr(>F)` < 0.05),
+    color = "black",
+    background = "rgba(0,0,255,0.1)")
+r2_nakagawa(lmm)
+```
+
+### P3 latency
+```{r, warning=FALSE}
+summary(emtrends(lmm, ~ z_P3_latency, var = "z_P3_latency"), infer = T)
 ```
 
 ## Association: BPS-SEPR ####
