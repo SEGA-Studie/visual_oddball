@@ -89,7 +89,7 @@ P3_by_condition <- ggplot(df_all, aes(x = Time, y = Voltage, color = LineColor, 
     breaks = names(color_mapping),   # colors to show in legend
     labels = color_mapping,          # labels corresponding to each color
     guide = "legend") +
-  labs(title = "ERP Data from 8 Files", x = "trial duration [s]", y = "P3 amplitude [µV]", linetype = "Stimulus Type") +
+  labs(x = "trial duration [s]", y = "P3 amplitude [µV]", linetype = "Stimulus Type") +
   theme_minimal() +
   geom_hline(yintercept = 0, linetype = "dashed", color = "black") +
   geom_vline(xintercept = 0, linetype = "dashed", color = "red") +
