@@ -458,7 +458,7 @@ kable(anova_table_rounded) %>%
   kable_styling(latex_options = "scale_down")
 ```
 
-## Supplement 20: MMN Latency on RT
+## Supplement 20: MMN latency on RT
 ```{r, warning=FALSE}
 lmm <- lmer(
   z_responses_rt ~ z_mmn_latency * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -835,4 +835,55 @@ anova_table_rounded <- anova_table %>%
   )
 kable(anova_table_rounded) %>%
   kable_styling(latex_options = "scale_down")
+```
+
+## Supplement 37: BPS-SEPR Model Fit
+```{r, warning=FALSE, message = FALSE, echo=FALSE, results="hide"}
+# lmer()-, but not poly()-function can handle NAs in the predictors, so
+# et_erp_trial_for_model_fit excludes NAs for these exploratory model fit comparisons. 
+et_erp_trial_for_model_fit <- na.omit(et_erp_trial[ , c(
+  "z_rpd",
+  "z_pd_low",
+  "stimulus",
+  "group",
+  "stimulus_salience",
+  "task_utility",
+  "id",
+  "age",
+  "gender")])
+
+# linear fit
+lmm_linear_fit <- lmer(
+  z_rpd ~ z_pd_low * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial_for_model_fit, REML = FALSE)
+
+# quadratic
+lmm_quadratic_fit <- lmer(
+  z_rpd ~ poly(z_pd_low, 2) * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial_for_model_fit, REML = FALSE)
+
+# cubic
+lmm_cubic_fit <- lmer(
+  z_rpd ~ poly(z_pd_low, 3) * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial_for_model_fit, REML = FALSE)
+
+table_model_compare <- anova(
+  lmm_linear_fit, lmm_quadratic_fit, lmm_cubic_fit)
+
+table_model_compare <- cbind(
+  c("linear_fit", "quadratic_fit", "cubic_fit"),
+  table_model_compare)
+
+table_formatted_BPS_SEPR <- table_model_compare %>% 
+  kbl(col.names = c("","number of parameters",'AIC','BIC','log likelihood','deviance','Chi-squared','df','p-value'),
+      row.names = FALSE,
+      booktabs = TRUE,
+      format = "latex") %>%
+  kable_styling(
+    latex_options = c("hold_position", "scale_down"),
+    full_width = FALSE)
+```
+
+```{r, warning=FALSE, results='asis'}
+table_formatted_BPS_SEPR
 ```

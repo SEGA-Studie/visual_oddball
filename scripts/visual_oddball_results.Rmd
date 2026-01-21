@@ -644,7 +644,6 @@ kable(anova_table, escape = FALSE) %>%
 r2_nakagawa(lmm)
 ```
 
-# Reaction time (RT)
 ## SEPR on RT
 ```{r, warning=FALSE}
 lmm <- lmer(
@@ -818,6 +817,7 @@ summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRU
 ```
 
 
+
 # Trial Level
 ## SEPR
 ```{r, warning=FALSE}
@@ -881,6 +881,10 @@ emm <- emmeans(lmm, ~ stimulus * stimulus_salience)
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", group = "pairwise"))
 summary(interaction_contrast, infer = TRUE)
+
+emm <- emmeans(lmm, ~ stimulus|stimulus_salience)
+contr <- contrast(emm, method = "pairwise")
+confint(contr)
 ```
 
 ### Post-hoc: group x stimulus_salience
@@ -918,7 +922,7 @@ summary(interaction_contrast, infer = TRUE)
 ```
 
 ### Post-hoc: stimulus x group x stimulus_salience
-Stimulus salience enhanced the stimulus effect (oddball-standard) most strongly in ASD compared to CON + MHC.
+Stimulus salience emphasizes the stimulus effect more in ASD compared to CON and MHC.
 ```{r, warning=FALSE}
 emm <- emmeans(lmm, ~ stimulus * stimulus_salience * group)
 
@@ -929,7 +933,11 @@ confint(interaction_contrast)
 interaction_contrast <- contrast(emm, interaction = list(
   group = "pairwise", stimulus = "pairwise", stimulus_salience = "pairwise"))
 interaction_contrast
-confint(interaction_contrast)
+
+emm <- emmeans(lmm, ~ stimulus | group * stimulus_salience)
+stim_contrasts <- contrast(emm, method = "pairwise",
+                           by = c("group", "stimulus_salience"))
+plot(stim_contrasts, by = "group", xlab = "Stimulus salience", ylab = "Oddball − Standard")
 ```
 
 ### Post-hoc: stimulus x group x task_utility
@@ -939,8 +947,7 @@ emm <- emmeans(lmm, ~ stimulus * task_utility * group)
 
 interaction_contrast <- contrast(emm, interaction = list(
   stimulus = "pairwise", task_utility = "pairwise"), by = "group")
-confint(interaction_contrast)
-
+interaction_contrast
 interaction_contrast <- contrast(emm, interaction = list(
   group = "pairwise", stimulus = "pairwise", task_utility = "pairwise"))
 interaction_contrast
@@ -1038,20 +1045,33 @@ confint(contr_2)
 ```
 
 ### Post-hoc: stimulus x group x stimulus_salience
-No stimulus effect in ASD-low salience
 ```{r, warning=FALSE}
-emm <- emmeans(lmm, ~ stimulus | group * stimulus_salience)
-contr <- contrast(emm, list("standard - oddball" = c(-1, 1))) # to get positive values
-confint(contr)
+emm <- emmeans(lmm, ~ stimulus * stimulus_salience * group)
+
+interaction_contrast <- contrast(emm, interaction = list(
+  stimulus = "pairwise", stimulus_salience = "pairwise"), by = "group")
+confint(interaction_contrast)
+interaction_contrast <- contrast(emm, interaction = list(
+  group = "pairwise", stimulus = "pairwise", stimulus_salience = "pairwise"))
+interaction_contrast
 ```
 
 ### Post-hoc: group x stimulus_salience x task_utility
-The effects of stimulus salience and task utility differs by group: During *high salience*, the ASD group shows a higher BPS in the low task utility condition. During *low salience*, the MHC group exerts a higher BPC in the high task utility condition.
+ASD showed a stronger salience-dependent task utility effect on BPs than CON + MHC: High task utility reduced BPS during high salience in ASD.
 ```{r, warning=FALSE}
-emm <- emmeans(lmm, ~ task_utility | stimulus_salience * group)
-contr <- contrast(emmeans(lmm, ~ task_utility | stimulus_salience * group), method = "pairwise")
-contr
-confint(contr)
+emm <- emmeans(lmm, ~ task_utility * stimulus_salience * group)
+
+interaction_contrast <- contrast(emm, interaction = list(
+  task_utility = "pairwise", stimulus_salience = "pairwise"), by = "group")
+confint(interaction_contrast)
+interaction_contrast <- contrast(emm, interaction = list(
+  group = "pairwise", task_utility = "pairwise", stimulus_salience = "pairwise"))
+interaction_contrast
+
+interaction_contrast <- contrast(emm, interaction = list(
+  task_utility = "pairwise"), by = c("group", "stimulus_salience"))
+interaction_contrast
+emmip(lmm, task_utility ~ stimulus_salience | group, CIs = TRUE)
 ```
 
 ## P3 amplitude
@@ -1074,32 +1094,32 @@ r2_nakagawa(lmm)
 ```
 
 ### Post-hoc:stimulus
-In line with aggregated level, stronger P3a amplitude to oddballs than standards.
+In line with aggregated level, stronger P3 amplitude to oddballs than standards.
 ```{r, warning=FALSE}
 summary(contrast(emmeans(lmm, ~ stimulus), method = "pairwise"), infer = TRUE)
 ```
 
 ### Post-hoc: group
-In line with aggregated level, overall smaller P3a amplitude in ASD compared to CON group.
+In line with aggregated level, overall smaller P3 amplitude in ASD compared to CON group.
 ```{r, warning=FALSE}
 summary(contrast(emmeans(lmm, ~ group), method = "pairwise"), infer = TRUE)
 emmip(lmm, ~ group, linearg = list(linetype = "blank"), CIs = T)
 ```
 
 ### Post-hoc: stimulus_salience
-In line with aggregated level, stronger P3a amplitude during high salience.
+In line with aggregated level, stronger P3 amplitude during high salience.
 ```{r, warning=FALSE}
 summary(contrast(emmeans(lmm, ~ stimulus_salience), method = "pairwise"), infer = TRUE)
 ```
 
 ### Post-hoc: task_ultility
-In line with aggregated level, stronger P3a amplitude during high utility.
+In line with aggregated level, stronger P3 amplitude during high utility.
 ```{r, warning=FALSE}
 summary(contrast(emmeans(lmm, ~ task_utility), method = "pairwise"), infer = TRUE)
 ```
 
 ### Post-hoc: stimulus x group
-In line with aggregated level, stronger oddball effect on P3a amplitude in CON compared to ASD and MHC.
+In line with aggregated level, stronger oddball effect on P3 amplitude in CON compared to ASD and MHC.
 ```{r, warning=FALSE}
 emm <- emmeans(lmm, ~ group * stimulus)
 contr <- contrast(emmeans(lmm, ~ stimulus | group), method = "pairwise")
@@ -1131,8 +1151,21 @@ interaction_contrast <- contrast(emm, interaction = list(
 summary(interaction_contrast, infer = TRUE)
 ```
 
+### stimulus x group x task_utility
+```{r, warning=FALSE}
+emm <- emmeans(lmm, ~ stimulus * task_utility * group)
+
+interaction_contrast <- contrast(emm, interaction = list(
+  stimulus = "pairwise", task_utility = "pairwise"), by = "group")
+confint(interaction_contrast)
+
+interaction_contrast <- contrast(emm, interaction = list(
+  group = "pairwise", stimulus = "pairwise", task_utility = "pairwise"))
+interaction_contrast
+```
+
 ### Post-hoc: group x stimulus_salience x task_utility
-At low salience + hightask utility, smaller P3 amplitude in ASD than in CON.
+At low salience + high task utility, smaller P3 amplitude in ASD than in CON.
 ```{r, warning=FALSE}
 emm <- emmeans(lmm, ~ task_utility * stimulus_salience * group)
 contr <- contrast(emmeans(lmm, ~ group| stimulus_salience * task_utility), method = "pairwise")
@@ -1232,11 +1265,13 @@ r2_nakagawa(lmm)
 ```
 
 ### SEPR
+Increasing SEPR is linked to faster RT.
 ```{r, warning=FALSE}
 summary(emtrends(lmm, ~ z_rpd, var = "z_rpd"), infer = T)
 ```
 
 ### SEPR x stimulus_salience x task_utility
+
 ```{r, warning=FALSE}
 emm <- emtrends(lmm, ~ task_utility | stimulus_salience, var = "z_rpd")
 summary(emm, infer = TRUE)
@@ -1490,6 +1525,53 @@ r2_nakagawa(lmm)
 ```{r, warning=FALSE}
 summary(emtrends(lmm, ~ trial_number, var = "trial_number"), infer = T)
 ```
+
+## Exploratory: BPS-SEPR model fit comparison
+```{r, warning=FALSE}
+# lmer()-, but not poly()-function can handle NAs in the predictors, so
+# et_erp_trial_for_model_fit excludes NAs for these exploratory model fit comparisons. 
+et_erp_trial_for_model_fit <- na.omit(et_erp_trial[ , c(
+  "z_rpd",
+  "z_pd_low",
+  "stimulus",
+  "group",
+  "stimulus_salience",
+  "task_utility",
+  "id",
+  "age",
+  "gender")])
+
+# linear fit
+lmm_linear_fit <- lmer(
+  z_rpd ~ z_pd_low * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial_for_model_fit, REML = FALSE)
+
+# quadratic
+lmm_quadratic_fit <- lmer(
+  z_rpd ~ poly(z_pd_low, 2) * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial_for_model_fit, REML = FALSE)
+
+# cubic
+lmm_cubic_fit <- lmer(
+  z_rpd ~ poly(z_pd_low, 3) * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial_for_model_fit, REML = FALSE)
+
+table_model_compare <- anova(
+  lmm_linear_fit, lmm_quadratic_fit, lmm_cubic_fit)
+
+table_model_compare <- cbind(
+  c("linear_fit", "quadratic_fit", "cubic_fit"),
+  table_model_compare)
+
+table_formatted_BPS_SEPR <- table_model_compare %>% 
+  kbl(caption = "Model comparision of BPS-SEPR association",
+      col.names = c("","number of parameters",'AIC','BIC','log likelihood','deviance','Chi-squared','df','p-value'),
+      row.names = F) %>%
+  kable_classic(full_width = F, html_font = "Cambria")
+
+table_formatted_BPS_SEPR
+```
+
 # Plot: Manipulation x group interaction
 ```{r, warning=FALSE, fig.width=14, fig.height=6, out.width="100%"}
 ## Plot: Manipulation Effects by group ####

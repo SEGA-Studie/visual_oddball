@@ -524,7 +524,6 @@ confint(interaction_contrast)
 interaction_contrast <- contrast(emm, interaction = list(
   group = "pairwise", stimulus = "pairwise", stimulus_salience = "pairwise"))
 interaction_contrast
-confint(interaction_contrast)
 
 ## Post-hoc: stimulus x group x task_utility
 emm <- emmeans(lmm, ~ stimulus * task_utility * group)
@@ -537,6 +536,28 @@ interaction_contrast <- contrast(emm, interaction = list(
   group = "pairwise", stimulus = "pairwise", task_utility = "pairwise"))
 interaction_contrast
 confint(interaction_contrast)
+
+## Plot: stimulus x group x task utility (EER Stiftung Jan 2026)
+emm_tu <- emmeans(
+  lmm,
+  ~ task_utility | group)
+emm_df <- as.data.frame(emm_tu)
+
+ggplot(emm_df, aes(x = task_utility, y = emmean)) +
+  geom_point(size = 3) +
+  geom_errorbar(
+    aes(
+      ymin = asymp.LCL,
+      ymax = asymp.UCL),
+    width = 0.15) +
+  facet_wrap(~ group, nrow = 1) +
+  labs(
+    x = "Task Utility",
+    y = "Estimated marginal mean",
+    title = "Estimated Marginal Means by Task Utility and Group") +
+  theme_minimal(base_size = 13)
+
+
 
 ## Model 17: BPS ####
 lmm <- lmer(
@@ -595,21 +616,30 @@ contr_2 <- contrast(emmeans(lmm, ~ task_utility | stimulus_salience), method = "
 confint(contr_2)
 
 ### Post-hoc: stimulus x group x stimulus_salience
-emm <- emmeans(lmm, ~ stimulus | group * stimulus_salience)
-contr <- contrast(emm, list("standard - oddball" = c(-1, 1))) # to get positive values
-confint(contr)
-
-### Post-hoc: group x stimulus_salience x task_utility
-emm <- emmeans(lmm, ~ task_utility | stimulus_salience * group)
-emm
-contr <- contrast(emmeans(lmm, ~ task_utility | stimulus_salience * group), method = "pairwise")
-contr
-confint(contr)
-plot(emm)
+emm <- emmeans(lmm, ~ stimulus * stimulus_salience * group)
 
 interaction_contrast <- contrast(emm, interaction = list(
-  task_utility = "pairwise", group = "pairwise"), by = "stimulus_salience")
-summary(interaction_contrast, infer = TRUE) # group comparisons not sig.
+  stimulus = "pairwise", stimulus_salience = "pairwise"), by = "group")
+confint(interaction_contrast)
+interaction_contrast <- contrast(emm, interaction = list(
+  group = "pairwise", stimulus = "pairwise", stimulus_salience = "pairwise"))
+interaction_contrast
+
+### Post-hoc: group x stimulus_salience x task_utility
+emm <- emmeans(lmm, ~ task_utility * stimulus_salience * group)
+
+interaction_contrast <- contrast(emm, interaction = list(
+  task_utility = "pairwise", stimulus_salience = "pairwise"), by = "group")
+confint(interaction_contrast)
+interaction_contrast <- contrast(emm, interaction = list(
+  group = "pairwise", task_utility = "pairwise", stimulus_salience = "pairwise"))
+interaction_contrast
+
+interaction_contrast <- contrast(emm, interaction = list(
+  task_utility = "pairwise"), by = c("group", "stimulus_salience"))
+interaction_contrast
+emmip(lmm, task_utility ~ stimulus_salience | group, CIs = TRUE)
+
 
 ## Model 18: P3 amplitude ####
 lmm <- lmer(
@@ -669,9 +699,18 @@ confint(interaction_contrast)
 
 ### Post-hoc: group x stimulus_salience x task_utility
 emm <- emmeans(lmm, ~ task_utility * stimulus_salience * group)
-emm
-contr <- contrast(emmeans(lmm, ~ group| stimulus_salience * task_utility), method = "pairwise")
-contr
+
+interaction_contrast <- contrast(emm, interaction = list(
+  task_utility = "pairwise", stimulus_salience = "pairwise"), by = "group")
+confint(interaction_contrast)
+interaction_contrast <- contrast(emm, interaction = list(
+  group = "pairwise", task_utility = "pairwise", stimulus_salience = "pairwise"))
+interaction_contrast
+
+interaction_contrast <- contrast(emm, interaction = list(
+  task_utility = "pairwise"), by = c("group", "stimulus_salience"))
+interaction_contrast
+emmip(lmm, task_utility ~ stimulus_salience | group, CIs = TRUE)
 
 ### Post-hoc: stimulus x group x stimulus_salience x task_utility
 ## -> we refrain from interpreting higher (4>=) interactions
@@ -862,6 +901,11 @@ emt <- emtrends(lmm, ~ group|stimulus_salience, var = "z_rpd")
 emt
 pairs(emt)
 
+## Post-hoc: SEPR x stimulus x stimulus_salience
+emt <- emtrends(lmm, ~ stimulus_salience|stimulus, var = "z_rpd")
+emt
+pairs(emt)
+
 ## Model 27: Exploratory: BPS with 500 ms ####
 lmm <- lmer(
   z_pd_low ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
@@ -894,6 +938,52 @@ r2_nakagawa(lmm)
 ### Post-hoc: trial_number
 summary(emtrends(lmm, ~ trial_number, var = "trial_number"), infer = T)
 
+
+
+
+## Model 30: Exploratory: BPS-SEPR model fit comparison ####
+# lmer()-, but not poly()-function can handle NAs in the predictors, so
+# et_erp_trial_for_model_fit excludes NAs for these exploratory model fit comparisons. 
+et_erp_trial_for_model_fit <- na.omit(et_erp_trial[ , c(
+  "z_rpd",
+  "z_pd_low",
+  "stimulus",
+  "group",
+  "stimulus_salience",
+  "task_utility",
+  "id",
+  "age",
+  "gender")])
+
+# linear fit
+lmm_linear_fit <- lmer(
+  z_rpd ~ z_pd_low * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial_for_model_fit, REML = FALSE)
+
+# quadratic
+lmm_quadratic_fit <- lmer(
+  z_rpd ~ poly(z_pd_low, 2) * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial_for_model_fit, REML = FALSE)
+
+# cubic
+lmm_cubic_fit <- lmer(
+  z_rpd ~ poly(z_pd_low, 3) * stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial_for_model_fit, REML = FALSE)
+
+table_model_compare <- anova(
+  lmm_linear_fit, lmm_quadratic_fit, lmm_cubic_fit)
+
+table_model_compare <- cbind(
+  c("linear_fit", "quadratic_fit", "cubic_fit"),
+  table_model_compare)
+
+table_formatted_BPS_SEPR <- table_model_compare %>% 
+  kbl(caption = "Model comparision of BPS-SEPR association",
+      col.names = c("","number of parameters",'AIC','BIC','log likelihood','deviance','Chi-squared','df','p-value'),
+      row.names = F) %>%
+  kable_classic(full_width = F, html_font = "Cambria")
+
+table_formatted_BPS_SEPR
 
 
 ## Plot: Manipulation Effects by group ####
