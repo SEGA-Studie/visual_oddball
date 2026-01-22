@@ -876,15 +876,14 @@ r2_nakagawa(lmm)
 ### Post-hoc: BPS
 summary(emtrends(lmm, ~ z_pd_low, var = "z_pd_low"), infer = T) # increasing BPS -> decreasing SEPR
 
-## Post-hoc: BPS x group x stimulus
-emt <- emtrends(lmm, ~ group|stimulus, var = "z_pd_low")
-emt
-pairs(emt)
+## Post-hoc: BPS x group x task_utility
+emt <- emtrends(lmm, ~ group|task_utility, var = "z_pd_low")
+contrast(emt, method = "pairwise")
 
 ## Post-hoc: BPS x stimulus x group x stimulus_salience x task_utility
-emt <- emtrends(lmm, ~ group * task_utility|stimulus * stimulus_salience, var = "z_pd_low")
-emt
-pairs(emt)
+# emt <- emtrends(lmm, ~ group * task_utility|stimulus * stimulus_salience, var = "z_pd_low")
+# emt
+# pairs(emt)
 
 ## Model 26: Association: SEPR-P3 amplitude ####
 lmm <- lmer(
@@ -985,6 +984,48 @@ table_formatted_BPS_SEPR <- table_model_compare %>%
 
 table_formatted_BPS_SEPR
 
+
+
+
+## Model 31: Exploratory: Quadratic association between BPS and RT ####
+# lmer()-, but not poly()-function can handle NAs in the predictors, so
+# et_erp_trial_for_model_fit excludes NAs for these exploratory model fit comparisons.
+et_erp_trial_for_model_fit <- na.omit(et_erp_trial[ , c(
+  "z_pd_low",
+  "stimulus",
+  "group",
+  "stimulus_salience",
+  "task_utility",
+  "id",
+  "age",
+  "gender",
+  "z_responses_rt")])
+
+lmm <- lmer(
+  z_responses_rt ~ poly(z_pd_low, 2) * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial_for_model_fit, REML = FALSE)
+anova(lmm)
+r2_nakagawa(lmm)
+
+## Model 32: Exploratory: Quadratic association between SEPR and RT
+# lmer()-, but not poly()-function can handle NAs in the predictors, so
+# et_erp_trial_for_model_fit excludes NAs for these exploratory model fit comparisons.
+et_erp_trial_for_model_fit <- na.omit(et_erp_trial[ , c(
+  "z_rpd",
+  "stimulus",
+  "group",
+  "stimulus_salience",
+  "task_utility",
+  "id",
+  "age",
+  "gender",
+  "z_responses_rt")])
+
+lmm <- lmer(
+  z_responses_rt ~ poly(z_rpd, 2) * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial_for_model_fit, REML = FALSE)
+anova(lmm)
+r2_nakagawa(lmm)
 
 ## Plot: Manipulation Effects by group ####
 # Create condition factor with descriptive labels

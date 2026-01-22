@@ -739,56 +739,56 @@ kable(anova_table_rounded) %>%
 # Miscellaneous
 ## Supplement 33: Power simulation
 ```{r, warning=FALSE, message = FALSE, echo=FALSE, results="hide"}
-n_size <- 143      # number of subjects
-k_size <- 446      # actual number of valid trials per subject
-
-# Subjects and trial IDs
-subj <- factor(1:n_size)
-trial_id <- 1:k_size
-
-# Conditions and groups
-conditions <- c("stimulus_salience", "task_utility")
-groups <- c("ASD", "MHC", "CON")
-
-# Build full vectors for the data frame
-subj_full <- rep(subj, each = k_size)                   # repeats each subject k_size times
-trial_full <- rep(trial_id, times = n_size)             # repeats trial IDs for all subjects
-condition_full <- rep(rep(conditions, length.out = k_size),
-                      times = n_size)
-group_vec <- rep(groups, length.out = n_size)           # assign each subject to a group
-group_full <- rep(group_vec, each = k_size)
-
-# Create data frame
-covars <- data.frame(
-  id = subj_full,
-  trial = trial_full,
-  condition = condition_full,
-  group = group_full)
-
-# Define model parameters
-fixed <- c(0.1, 0.1, 0.1, 0.1, 0.1, 0.1)  # effect sizes
-rand <- list(0.05)                         # random intercept
-res_sd <- 1.2                              # residual SD
-
-# Create model
-model <- makeLmer(
-  y ~ group*condition + (1|id),
-  fixef = fixed,
-  VarCorr = rand,
-  sigma = res_sd,
-  data = covars)
-summary(model)
-
-# Run power simulation
-power_interaction <- powerSim(model, nsim = 1000, test = fcompare(y ~ group + condition))
-
-# Power curve
-power_curve_interaction <- powerCurve(model, test = fcompare(y ~ group + condition), along = "id")
-plot(power_curve_interaction)
+# n_size <- 143      # number of subjects
+# k_size <- 446      # actual number of valid trials per subject
+# 
+# # Subjects and trial IDs
+# subj <- factor(1:n_size)
+# trial_id <- 1:k_size
+# 
+# # Conditions and groups
+# conditions <- c("stimulus_salience", "task_utility")
+# groups <- c("ASD", "MHC", "CON")
+# 
+# # Build full vectors for the data frame
+# subj_full <- rep(subj, each = k_size)                   # repeats each subject k_size times
+# trial_full <- rep(trial_id, times = n_size)             # repeats trial IDs for all subjects
+# condition_full <- rep(rep(conditions, length.out = k_size),
+#                       times = n_size)
+# group_vec <- rep(groups, length.out = n_size)           # assign each subject to a group
+# group_full <- rep(group_vec, each = k_size)
+# 
+# # Create data frame
+# covars <- data.frame(
+#   id = subj_full,
+#   trial = trial_full,
+#   condition = condition_full,
+#   group = group_full)
+# 
+# # Define model parameters
+# fixed <- c(0.1, 0.1, 0.1, 0.1, 0.1, 0.1)  # effect sizes
+# rand <- list(0.05)                         # random intercept
+# res_sd <- 1.2                              # residual SD
+# 
+# # Create model
+# model <- makeLmer(
+#   y ~ group*condition + (1|id),
+#   fixef = fixed,
+#   VarCorr = rand,
+#   sigma = res_sd,
+#   data = covars)
+# summary(model)
+# 
+# # Run power simulation
+# power_interaction <- powerSim(model, nsim = 1000, test = fcompare(y ~ group + condition))
+# 
+# # Power curve
+# power_curve_interaction <- powerCurve(model, test = fcompare(y ~ group + condition), along = "id")
+# plot(power_curve_interaction)
 ```
 
 ```{r, warning=FALSE, results='asis'}
-print(power_interaction)
+#print(power_interaction)
 ```
 
 \newpage
@@ -886,4 +886,38 @@ table_formatted_BPS_SEPR <- table_model_compare %>%
 
 ```{r, warning=FALSE, results='asis'}
 table_formatted_BPS_SEPR
+```
+
+\newpage
+
+## Supplement 38: Quadratic association between BPS and RT
+```{r, warning=FALSE}
+# lmer()-, but not poly()-function can handle NAs in the predictors, so
+# et_erp_trial_for_model_fit excludes NAs for these exploratory model fit comparisons.
+et_erp_trial_for_model_fit <- na.omit(et_erp_trial[ , c(
+  "z_pd_low",
+  "stimulus",
+  "group",
+  "stimulus_salience",
+  "task_utility",
+  "id",
+  "age",
+  "gender",
+  "z_responses_rt")])
+
+lmm <- lmer(
+  z_responses_rt ~ poly(z_pd_low, 2) * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_trial_for_model_fit, REML = FALSE)
+anova_table <- anova(lmm)
+anova_table_rounded <- anova_table %>%
+  mutate(
+    `Sum Sq`   = round(`Sum Sq`, 2),
+    `Mean Sq`  = round(`Mean Sq`, 2),
+    `NumDF`    = round(`NumDF`, 0),
+    `DenDF`    = round(`DenDF`, 0),
+    `F value`  = round(`F value`, 2),
+    `Pr(>F)`   = round(`Pr(>F)`, 3)
+  )
+kable(anova_table_rounded) %>%
+  kable_styling(latex_options = "scale_down")
 ```
