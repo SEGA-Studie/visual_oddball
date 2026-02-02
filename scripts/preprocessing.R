@@ -968,6 +968,42 @@ stimulus_isi_df <- et_erp_trial %>%
 merged_sample_description <- merged_sample_description %>%
   left_join(stimulus_isi_df, by = "id")
 
+# Add accuracy measures (omission, commission errors)
+## Problem: Column responses_timestamp is character with format [value]/[].
+et_erp_trial$responses_timestamp_num <- as.numeric(
+  gsub("\\[|\\]", "",                    # remove []
+       na_if(et_erp_trial$responses_timestamp, "[]")))  # [] → NA
+
+## omissions_per_id
+omissions_summary <- et_erp_trial %>%
+  group_by(id) %>%
+  summarise(
+    no_missed_oddballs = sum(stimulus == "oddball" & is.na(responses_timestamp_num)),
+    no_oddballs = sum(stimulus == "oddball"),
+    .groups = "drop") %>%
+  mutate(
+    omissions_per_id = (no_missed_oddballs / no_oddballs) * 100) %>% # in % for reporting
+  select(id, omissions_per_id)  # keep only the new variable
+
+## merge into merged_sample_description
+merged_sample_description <- merged_sample_description %>%
+  left_join(omissions_summary, by = "id")
+
+## commission_per_id
+commissions_summary <- et_erp_trial %>%
+  group_by(id) %>%
+  summarise(
+    no_responded_standards = sum(stimulus == "standard" & !is.na(responses_timestamp_num)),
+    no_standards = sum(stimulus == "standard"),
+    .groups = "drop") %>%
+  mutate(
+    commissions_per_id = (no_responded_standards / no_standards) * 100) %>% # in % for reporting
+  select(id, commissions_per_id)  # keep only the new variable
+
+## merge into merged_sample_description
+merged_sample_description <- merged_sample_description %>%
+  left_join(commissions_summary, by = "id")
+
 # Statistics for sample descriptive data
 mean_sd_str <- function(x) {
   m <- round(mean(x, na.rm = TRUE), 1)
@@ -996,6 +1032,8 @@ fun_return_descriptives <- function(group) {
   included_trials_eeg <- paste(included_trials_eeg_mean, "(", included_trials_eeg_sd, ")")
   stimulus_isi_duration <- mean_sd_str(group_df$stimulus_isi_duration)
   reaction_time <- mean_sd_str(group_df$mean_responses_rt)
+  commissions <- mean_sd_str(group_df$commissions_per_id)
+  omissions <- mean_sd_str(group_df$omissions_per_id)
 
   group_description <- data.frame(
     n,
@@ -1011,7 +1049,9 @@ fun_return_descriptives <- function(group) {
     included_trials_et,
     included_trials_eeg,
     stimulus_isi_duration,
-    reaction_time)
+    reaction_time,
+    commissions,
+    omissions)
   t(group_description)}
 
 # Apply for each group
@@ -1049,6 +1089,10 @@ stimulus_isi_duration_anova <- aov(stimulus_isi_duration ~ group, data = merged_
 stimulus_isi_duration_anova_p <- summary(stimulus_isi_duration_anova)[[1]][["Pr(>F)"]][[1]]
 reaction_time_anova <- aov(mean_responses_rt ~ group, data = merged_sample_description)
 reaction_time_anova_p <- summary(reaction_time_anova)[[1]][["Pr(>F)"]][[1]]
+commissions_anova <- aov(commissions_per_id ~ group, data = merged_sample_description)
+commissions_p <- summary(commissions_anova)[[1]][["Pr(>F)"]][[1]]
+omissions_anova <- aov(omissions_per_id ~ group, data = merged_sample_description)
+omissions_p <- summary(omissions_anova)[[1]][["Pr(>F)"]][[1]]
 
 p_values <- c(
   NA,
@@ -1064,7 +1108,9 @@ p_values <- c(
   included_trials_et_p,
   included_trials_eeg_p,
   stimulus_isi_duration_anova_p,
-  reaction_time_anova_p)
+  reaction_time_anova_p,
+  commissions_p,
+  omissions_p)
 
 p_value <- sapply(p_values, function(p) {
   if (is.na(p)) {
@@ -1108,7 +1154,9 @@ variables <- c(
   "included_trials_et",
   "included_trials_eeg",
   "stimulus_isi_duration",
-  "mean_responses_rt")
+  "mean_responses_rt",
+  "commissions_per_id",
+  "omissions_per_id")
 
 # Function for t-test p-values
 get_pvalues <- function(var_name) {
@@ -1150,10 +1198,10 @@ rownames(sample_table)[rownames(sample_table) == "stimulus_isi_duration"] <- "st
 rownames(sample_table)[rownames(sample_table) == "included_trials_et"] <- "included_trials_et [%]"
 rownames(sample_table)[rownames(sample_table) == "included_trials_eeg"] <- "included_trials_eeg [%]"
 rownames(sample_table)[rownames(sample_table) == "reaction_time"] <- "reaction time"
-
+rownames(sample_table)[rownames(sample_table) == "commissions"] <- "commission error rate [%]"
+rownames(sample_table)[rownames(sample_table) == "omissions"] <- "omission error rate [%]"
 
 colnames(sample_table)[colnames(sample_table) == "p_value"] <- "Overall p value"
-
 
 saveRDS(sample_table,file=paste0(output_path,'/sample_table.rds'))
 
