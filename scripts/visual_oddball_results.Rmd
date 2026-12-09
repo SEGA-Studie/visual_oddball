@@ -9,7 +9,7 @@ output:
     toc_float: yes
     number_sections: yes
     theme: cerulean
-    code_folding: hide
+    code_folding: hide 
 ---
 
 # Setup
@@ -48,6 +48,8 @@ et_erp_trial <- readRDS(paste0(output_path,'/et_erp_trial.rds'))
 et_erp_condition_500 <- readRDS(paste0(output_path,'/et_erp_condition_for_analysis_500.rds'))
 et_erp_condition_50 <- readRDS(paste0(output_path,'/et_erp_condition_for_analysis_50.rds'))
 mmn_difference_waves_condition <- readRDS(paste0(output_path,'/mmn_difference_waves_condition'))
+et_erp_condition_without_anxiety <- readRDS(paste0(output_path, '/et_erp_condition_without_anxiety.rds')) # sensitivity analyses
+et_erp_condition_without_depression <- readRDS(paste0(output_path, '/et_erp_condition_without_depression.rds')) # sensitivity analyses
 ```
 
 # Sample Description
@@ -59,56 +61,56 @@ sample_description_table
 
 # Power Analysis
 ```{r, warning=FALSE, message = FALSE, echo=FALSE, results="hide"}
-# n_size <- 143      # number of subjects
-# k_size <- 446      # actual number of valid trials per subject
-# 
-# # Subjects and trial IDs
-# subj <- factor(1:n_size)
-# trial_id <- 1:k_size
-# 
-# # Conditions and groups
-# conditions <- c("stimulus_salience", "task_utility")
-# groups <- c("ASD", "MHC", "CON")
-# 
-# # Build full vectors for the data frame
-# subj_full <- rep(subj, each = k_size)                   # repeats each subject k_size times
-# trial_full <- rep(trial_id, times = n_size)             # repeats trial IDs for all subjects
-# condition_full <- rep(rep(conditions, length.out = k_size),
-#                       times = n_size)
-# group_vec <- rep(groups, length.out = n_size)           # assign each subject to a group
-# group_full <- rep(group_vec, each = k_size)
-# 
-# # Create data frame
-# covars <- data.frame(
-#   id = subj_full,
-#   trial = trial_full,
-#   condition = condition_full,
-#   group = group_full)
-# 
-# # Define model parameters
-# fixed <- c(0.1, 0.1, 0.1, 0.1, 0.1, 0.1)  # effect sizes
-# rand <- list(0.05)                         # random intercept
-# res_sd <- 1.2                              # residual SD
-# 
-# # Create model
-# model <- makeLmer(
-#   y ~ group*condition + (1|id),
-#   fixef = fixed,
-#   VarCorr = rand,
-#   sigma = res_sd,
-#   data = covars)
-# summary(model)
-# 
-# # Run power simulation
-# power_interaction <- powerSim(model, nsim = 1000, test = fcompare(y ~ group + condition))
-# 
-# # Power curve
-# power_curve_interaction <- powerCurve(model, test = fcompare(y ~ group + condition), along = "id")
-# plot(power_curve_interaction)
+n_size <- 143      # number of subjects
+k_size <- 446      # actual number of valid trials per subject
+
+# Subjects and trial IDs
+subj <- factor(1:n_size)
+trial_id <- 1:k_size
+
+# Conditions and groups
+conditions <- c("stimulus_salience", "task_utility")
+groups <- c("ASD", "MHC", "CON")
+
+# Build full vectors for the data frame
+subj_full <- rep(subj, each = k_size)                   # repeats each subject k_size times
+trial_full <- rep(trial_id, times = n_size)             # repeats trial IDs for all subjects
+condition_full <- rep(rep(conditions, length.out = k_size),
+                      times = n_size)
+group_vec <- rep(groups, length.out = n_size)           # assign each subject to a group
+group_full <- rep(group_vec, each = k_size)
+
+# Create data frame
+covars <- data.frame(
+  id = subj_full,
+  trial = trial_full,
+  condition = condition_full,
+  group = group_full)
+
+# Define model parameters
+fixed <- c(0.1, 0.1, 0.1, 0.1, 0.1, 0.1)  # effect sizes
+rand <- list(0.05)                         # random intercept
+res_sd <- 1.2                              # residual SD
+
+# Create model
+model <- makeLmer(
+  y ~ group*condition + (1|id),
+  fixef = fixed,
+  VarCorr = rand,
+  sigma = res_sd,
+  data = covars)
+summary(model)
+
+# Run power simulation
+power_interaction <- powerSim(model, nsim = 1000, test = fcompare(y ~ group + condition))
+
+# Power curve
+power_curve_interaction <- powerCurve(model, test = fcompare(y ~ group + condition), along = "id")
+plot(power_curve_interaction)
 ```
 
 ```{r, warning=FALSE, results='asis'}
-# print(power_interaction)
+print(power_interaction)
 ```
 
 # Covariate Models
@@ -1140,7 +1142,7 @@ interaction_contrast <- contrast(emm, interaction = list(
 summary(interaction_contrast, infer = TRUE)
 ```
 
-### Post-hoc: stimulus x task-utility
+### Post-hoc: stimulus x task_utility
 In line with aggregated level, stronger oddball effect on P3 amplitude in high task_utility condition.
 ```{r, warning=FALSE}
 emm <- emmeans(lmm, ~ stimulus * task_utility)
@@ -1305,7 +1307,7 @@ kable(anova_table, escape = FALSE) %>%
 r2_nakagawa(lmm)
 ```
 
-### BPs x group x stimulus_salience
+### BPS x group x stimulus_salience
 ```{r, warning=FALSE}
 emm <- emtrends(lmm, ~ group | stimulus_salience, var = "z_pd_low")
 summary(emm, infer = TRUE)

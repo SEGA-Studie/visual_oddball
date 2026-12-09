@@ -210,8 +210,7 @@ pupil_plot <- ggplot(
       y = rpd,
       color = trial)) + 
   geom_smooth(
-    se = TRUE,
-    alpha = 0.3) +
+    se = TRUE) +
   labs(
     x = "trial duration [s]",
     y = "standardized pupil response [z]") +
@@ -325,7 +324,7 @@ df_sampled <- df_oddball %>%
     group_by(trial) %>% 
     slice_sample(n = 17550460) %>%  # adjust if needed for performance
     ungroup()
-ggplot(
+plot_oddball_effect_by_condition <- ggplot(
     df_sampled,
     aes(x = ts_trial,
         y = rpd,
@@ -340,9 +339,16 @@ ggplot(
     facet_grid(
         stimulus_salience ~ task_utility,
         labeller = label_both)
+plot_oddball_effect_by_condition
+
+# Save in same folder as Rmd
+ggsave("plot_oddball_effect_by_condition.png",
+       plot = plot_oddball_effect_by_condition, width = 10, height = 6, dpi = 300)
+ggsave("plot_oddball_effect_by_condition.svg",
+       plot = plot_oddball_effect_by_condition, width = 10, height = 6)
 ```
 
-## oddball effect by group
+## oddball effect by group (arranged vertically)
 ```{r, warning = FALSE}
 df_oddball <- df %>%
     filter(grepl("oddball_", phase) & !grepl("practoddball_", phase))
@@ -371,6 +377,7 @@ group_diff_pupil_plot <- ggplot(
     facet_wrap(~ group, ncol = 1) +
     theme_bw() +
     theme(
+      # strip.text = element_blank(), #remove headings (ASD, CON, MHC)
         legend.title = element_text(face = "bold", size = 14),
         legend.text = element_text(face = "bold", size = 12),
         axis.text.y = element_text(face = "bold", size = 14),
@@ -382,6 +389,51 @@ group_diff_pupil_plot
 
 ggsave(here("output", "group_diff_pupil.tiff"), group_diff_pupil_plot, width = 5, height = 9, dpi = 300)
 ggsave(here("output", "group_diff_pupil.pdf"), group_diff_pupil_plot, width = 5, height = 9)
+```
+
+## oddball effect by group (arranged horizontally, WTAS 2026)
+```{r, warning = FALSE}
+df_oddball <- df %>%
+    filter(grepl("oddball_", phase) & !grepl("practoddball_", phase))
+df_sampled <- df_oddball %>% 
+    filter(
+        ts_trial < 1.75,
+        is.finite(ts_trial),
+        is.finite(rpd),
+        trial %in% c("oddball", "standard")
+    ) %>% 
+    group_by(trial) %>% 
+    slice_sample(n = 17550460) %>%
+    ungroup()
+
+group_diff_pupil_plot <- ggplot(
+    df_sampled,
+    aes(x = ts_trial,
+        y = rpd,
+        color = trial)) +
+    geom_smooth(se = TRUE, alpha = 0.3, linewidth = 1.5) +
+    geom_hline(yintercept = 0.1, linetype = "dashed", color = "grey50") +
+    labs(
+        x = "trial duration [s]",
+        y = "standardized pupil response [z]",
+        color = "Trial Type") +
+    scale_color_manual(values = c("oddball" = "red", "standard" = "black")) +
+    facet_wrap(~ group, ncol = 3) +
+    theme_bw() +
+    theme(
+        strip.text = element_blank(), # optional, falls Überschriften weg
+        legend.title = element_text(face = "bold", size = 14),
+        legend.text = element_text(face = "bold", size = 12),
+        axis.text.y = element_text(face = "bold", size = 16),
+        axis.title.y = element_text(face = "bold", size = 16),
+        axis.title.x = element_text(face = "bold", size = 16),
+        axis.text.x = element_text(face = "bold", size = 16)
+    )
+
+group_diff_pupil_plot
+
+ggsave(here("output", "group_diff_pupil_horizontal.tiff"),
+       group_diff_pupil_plot, width = 14, height = 4, dpi = 300)
 ```
 
 ## manipulation effects
@@ -443,4 +495,85 @@ pupil_by_condition
 
 ggsave(here("output", "pupil_by_condition_plot.tiff"), pupil_by_condition, width = 9, height = 5, dpi = 300)
 ggsave(here("output", "pupil_by_condition_plot.pdf"), pupil_by_condition, width = 9, height = 5)
+```
+
+## Effect of stimulus salience on SEPR by group (WTAS 2026)
+```{r, warning = FALSE}
+# Reorder stimulus_salience factor levels (high, low)
+df_sampled$stimulus_salience <- factor(
+  df_sampled$stimulus_salience, levels = c("low", "high"))
+
+# Plot
+salience_effect_on_pupil_by_group <- ggplot(
+    df_sampled,
+    aes(x = ts_trial,
+        y = rpd,
+        color = trial)
+) +
+    geom_smooth(se = TRUE, alpha = 0.3) +
+    geom_hline(yintercept = 0.1, linetype = "dashed", color = "grey50") +
+    labs(
+      title = "Effect of Stimulus Salience on Pupil Response by Group",
+      x = "trial duration [s]",
+      y = "standardized pupil response [z]",
+      color = "Trial Type"
+      ) +
+    scale_color_manual(values = c("oddball" = "red", "standard" = "black")) +
+    facet_grid(group ~ stimulus_salience) + # rows ~ columns
+    theme_bw() +
+    theme(
+      strip.text = element_blank(), # optional, falls Überschriften weg
+      legend.title = element_text(face = "bold", size = 14),
+      legend.text = element_text(face = "bold", size = 12),
+      axis.text.y = element_text(face = "bold", size = 12),
+      axis.title.y = element_text(face = "bold", size = 14),
+      axis.title.x = element_text(face = "bold", size = 14),
+      axis.text.x = element_text(face = "bold", size = 12))
+
+salience_effect_on_pupil_by_group
+
+ggsave(here("output", "salience_effect_on_pupil_by_group.tiff"),
+       salience_effect_on_pupil_by_group, width = 7, height = 5, dpi = 300)
+ggsave(here("output", "salience_effect_on_pupil_by_group.pdf"),
+       salience_effect_on_pupil_by_group, width = 7, height = 5)
+```
+
+## Effect of task utility on SEPR by group (WTAS 2026)
+```{r, warning = FALSE}
+# Reorder stimulus_salience factor levels (high, low)
+df_sampled$task_utility <- factor(
+  df_sampled$task_utility, levels = c("low", "high"))
+
+# Plot
+utility_effect_on_pupil_by_group <- ggplot(
+    df_sampled,
+    aes(x = ts_trial,
+        y = rpd,
+        color = trial)) +
+    geom_smooth(se = TRUE, alpha = 0.3) +
+    geom_hline(yintercept = 0.1, linetype = "dashed", color = "grey50") +
+    labs(
+      title = "Effect of Task Utility on Pupil Response by Group",
+      x = "trial duration [s]",
+      y = "standardized pupil response [z]",
+      color = "Trial Type"
+    ) +
+    scale_color_manual(values = c("oddball" = "red", "standard" = "black")) +
+    facet_grid(group ~ task_utility) + # rows ~ columns
+    theme_bw() +
+    theme(
+      strip.text = element_blank(), # optional, falls Überschriften weg
+      legend.title = element_text(face = "bold", size = 14),
+      legend.text = element_text(face = "bold", size = 12),
+      axis.text.y = element_text(face = "bold", size = 12),
+      axis.title.y = element_text(face = "bold", size = 14),
+      axis.title.x = element_text(face = "bold", size = 14),
+      axis.text.x = element_text(face = "bold", size = 12))
+
+utility_effect_on_pupil_by_group
+
+ggsave(here("output", "utility_effect_on_pupil_by_group.tiff"),
+       utility_effect_on_pupil_by_group, width = 7, height = 5, dpi = 300)
+ggsave(here("output", "utility_effect_on_pupil_by_group.pdf"),
+       utility_effect_on_pupil_by_group, width = 7, height = 5)
 ```

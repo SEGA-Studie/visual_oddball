@@ -832,6 +832,35 @@ et_erp_condition$z_responses_rt <- as.numeric(scale(et_erp_condition$responses_r
 
 saveRDS(et_erp_condition,file=paste0(output_path,'/et_erp_condition_for_analysis.rds'))
 
+# ------- begin reviewer 2026-12-08
+# et_erp_condition_without_anxiety: participants from MHC group with a primary anxiety diagnosis are excluded.
+
+et_erp_condition <- readRDS(paste0(output_path,'/et_erp_condition_for_analysis.rds'))
+
+
+
+# ------- begin reviewer 2026-12-08
+# et_erp_condition_without_anxiety:
+# Participants from the MHC group with a primary anxiety diagnosis are excluded.
+ids_anxiety <- c(65, 84, 85, 101, 111, 120, 129, 132,
+                 148, 150, 177, 195)
+et_erp_condition_without_anxiety <- et_erp_condition[
+  !et_erp_condition[[1]] %in% ids_anxiety, ]
+
+saveRDS(
+  et_erp_condition_without_anxiety,
+  paste0(output_path, '/et_erp_condition_without_anxiety.rds'))
+# et_erp_condition_without_depression:
+# Participants from the MHC group with a primary depression diagnosis are excluded.
+ids_depression <- c(15, 22, 61, 72, 100, 106, 114, 115,
+                    117, 125, 126, 136, 161, 164, 166)
+et_erp_condition_without_depression <- et_erp_condition[
+  !et_erp_condition[[1]] %in% ids_depression, ]
+
+saveRDS(
+  et_erp_condition_without_depression, paste0(output_path, '/et_erp_condition_without_depression.rds'))
+# ------- end reviewer 2026-12-08
+
 ## Clean up: Remove saved RData objects in output folder
 file.remove("output/large_object_df.RData")
 file.remove("output/large_object_df_list.RData")
@@ -956,6 +985,46 @@ for (row in 1:nrow(merged_sample_description)) {
   merged_sample_description$included_trials_eeg[row] <- sum_trials_eeg / 600}
 et_erp_trial$id <- as.factor(et_erp_trial$id)
 merged_sample_description$id <- as.factor(merged_sample_description$id)
+
+# ______ begin of reviewer answer 2026-12-08
+# Add range of valid trials for eeg + pupillometry data
+# Calculate the number of valid trials per participant
+library(dplyr)
+
+# Count valid trials per participant
+trial_counts <- et_erp_trial %>%
+  group_by(group, id) %>%
+  summarise(
+    valid_trials_et  = sum(!is.na(z_rpd)),
+    valid_trials_eeg = sum(!is.na(z_P3_amplitude)),
+    .groups = "drop"
+  )
+
+# Print minimum and maximum valid trials per group
+for (g in c("ASD", "CON", "MHC")) {
+  group_data <- trial_counts %>%
+    filter(group == g)
+  cat("\nGroup:", g, "\n")
+  
+  # ET: only participants with > 0 valid trials
+  et_data <- group_data %>%
+    filter(valid_trials_et > 0)
+  cat("ET (z_rpd): min =",
+      min(et_data$valid_trials_et),
+      ", max =",
+      max(et_data$valid_trials_et), "\n")
+  
+  # EEG: only participants with > 0 valid trials
+  eeg_data <- group_data %>%
+    filter(valid_trials_eeg > 0)
+  
+  cat("EEG (z_P3_amplitude): min =",
+      min(eeg_data$valid_trials_eeg),
+      ", max =",
+      max(eeg_data$valid_trials_eeg), "\n")
+}
+# ______ end of reviewer answer 2026-12-08
+
 
 # Add trial_duration to merged_sample_description
 et_erp_trial$stimulus_isi_duration <- (et_erp_trial$stimulus_duration + et_erp_trial$ISI_duration)/1000
@@ -1205,7 +1274,7 @@ colnames(sample_table)[colnames(sample_table) == "p_value"] <- "Overall p value"
 
 saveRDS(sample_table,file=paste0(output_path,'/sample_table.rds'))
 
-## Questionnaire plots are saved as PDF 
+## Questionnaire plots are saved as PDF + TIFF
 plot_scq <- ggplot(merged_sample_description, aes(x = group, y = FSK_ges), col = "group") + 
   geom_boxplot(fill = "grey") +
   geom_signif(comparisons = list(c("ASD", "CON"), c("ASD", "MHC"), c("MHC", "CON")),
@@ -1215,9 +1284,11 @@ plot_scq <- ggplot(merged_sample_description, aes(x = group, y = FSK_ges), col =
   theme_classic() +
   ggtitle("SCQ") +
   theme(
-    plot.title = element_text(face = "bold"),
-    axis.title.x = element_text(face = "bold"),
-    axis.title.y = element_text(face = "bold"))
+      plot.title = element_text(face = "bold"),
+      axis.title.x = element_text(face = "bold"),
+      axis.title.y = element_text(face = "bold"),
+      axis.text.x = element_text(size = 14, face = "bold"),
+      axis.text.y = element_text(size = 14, face = "bold"))
 
 ## Plot srs
 plot_srs <- ggplot(merged_sample_description, aes(x = group, y = SRS_Gesamtwert_N_k_RW), col = "group") + 
@@ -1231,7 +1302,9 @@ plot_srs <- ggplot(merged_sample_description, aes(x = group, y = SRS_Gesamtwert_
   theme(
     plot.title = element_text(face = "bold"),
     axis.title.x = element_text(face = "bold"),
-    axis.title.y = element_text(face = "bold"))
+    axis.title.y = element_text(face = "bold"),
+    axis.text.x = element_text(size = 14, face = "bold"),
+    axis.text.y = element_text(size = 14, face = "bold"))
 
 ## Plot cbcl
 plot_cbcl <- ggplot(merged_sample_description, aes(x = group, y = CBCL_T_GES), col = "group") + 
@@ -1245,7 +1318,9 @@ plot_cbcl <- ggplot(merged_sample_description, aes(x = group, y = CBCL_T_GES), c
   theme(
     plot.title = element_text(face = "bold"),
     axis.title.x = element_text(face = "bold"),
-    axis.title.y = element_text(face = "bold"))
+    axis.title.y = element_text(face = "bold"),
+    axis.text.x = element_text(size = 14, face = "bold"),
+    axis.text.y = element_text(size = 14, face = "bold"))
 
 ## Plot ysr
 plot_ysr <- ggplot(merged_sample_description, aes(x = group, y = YSR_T_GES), col = "group") + 
@@ -1259,7 +1334,9 @@ plot_ysr <- ggplot(merged_sample_description, aes(x = group, y = YSR_T_GES), col
   theme(
     plot.title = element_text(face = "bold"),
     axis.title.x = element_text(face = "bold"),
-    axis.title.y = element_text(face = "bold"))
+    axis.title.y = element_text(face = "bold"),
+    axis.text.x = element_text(size = 14, face = "bold"),
+    axis.text.y = element_text(size = 14, face = "bold"))
 
 ## Plot sp2 visual
 plot_sp2 <- ggplot(merged_sample_description, aes(x = group, y = SP2_Eltern_RW_Visuell), col = "group") + 
@@ -1273,9 +1350,21 @@ plot_sp2 <- ggplot(merged_sample_description, aes(x = group, y = SP2_Eltern_RW_V
   theme(
     plot.title = element_text(face = "bold"),
     axis.title.x = element_text(face = "bold"),
-    axis.title.y = element_text(face = "bold"))
+    axis.title.y = element_text(face = "bold"),
+    axis.text.x = element_text(size = 14, face = "bold"),
+    axis.text.y = element_text(size = 14, face = "bold"))
 
 pdf("output/questionnaire_plots.pdf", width = 10, height = 12)
+grid.arrange(
+  plot_scq,
+  plot_srs,
+  plot_cbcl,
+  plot_ysr,
+  plot_sp2,
+  ncol = 2)
+dev.off()
+
+tiff("output/questionnaire_plots.tiff", width = 10, height = 12, units = "in", res = 300)  # Auflösung in dpi
 grid.arrange(
   plot_scq,
   plot_srs,

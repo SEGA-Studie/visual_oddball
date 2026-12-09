@@ -1088,3 +1088,333 @@ final_combined_violin <- plot_grid(
   align = "hv")
 
 final_combined_violin
+
+
+## Plot: Manipulation Effects by group (WITHOUT BPS in later draft version) ####
+# Create condition factor with descriptive labels
+# Function to create a facet violin plot for any variable
+plot_variable_violin <- function(df, var, y_label) {
+  # Average across stimulus
+  df_avg <- df %>%
+    group_by(id, group, stimulus_salience, task_utility) %>%
+    summarise(!!var := mean(.data[[var]], na.rm = TRUE), .groups = "drop") %>%
+    mutate(
+      stimulus_salience = factor(stimulus_salience, levels = c("high", "low")),
+      task_utility = factor(task_utility, levels = c("high", "low")),
+      group = factor(group, levels = c("ASD", "CON", "MHC")))
+  # Violin plot
+  p <- ggplot(df_avg, aes(x = group, y = .data[[var]], fill = group)) +
+    geom_violin(trim = FALSE, alpha = 0.7) +
+    labs(x = " ", y = y_label) +
+    facet_grid(task_utility ~ stimulus_salience,
+               labeller = labeller(
+                 stimulus_salience = c(high = "High", low = "Low"),
+                 task_utility = c(high = "High", low = "Low")),
+               switch = "y") +
+    theme_classic(base_size = 14) +
+    theme(
+      strip.text = element_text(face = "bold"),
+      legend.position = "none",
+      panel.border = element_rect(color = "black", fill = NA, size = 1),
+      panel.spacing = unit(1, "lines"))
+  # Outer headers
+  top_header <- ggdraw() + draw_label("Stimulus Salience", fontface = 'bold', size = 16)
+  left_header <- ggdraw() + draw_label("Task Utility", fontface = 'bold', size = 16, angle = 90)
+  
+  final_plot <- plot_grid(
+    NULL, top_header,
+    left_header, p,
+    ncol = 2, nrow = 2,
+    rel_widths = c(0.1, 1),
+    rel_heights = c(0.1, 1))
+  return(final_plot)}
+
+# Create violin plots for the three variables
+plot_SEPR_v <- plot_variable_violin(et_erp_condition, "z_rpd", "SEPR [z]")
+plot_P3_v <- plot_variable_violin(et_erp_condition, "z_P3_amplitude", "P3 Amplitude [z]")
+
+# Combine all three side by side
+final_combined_violin <- plot_grid(plot_SEPR_v, plot_P3_v, ncol = 2, align = "hv")
+final_combined_violin
+
+# Non-visible space plot to increase space between 3 plots
+spacer <- ggplot() + theme_void()
+
+# Combine plots with BPS in the middle and P3 on the right
+final_combined_violin <- plot_grid(
+  plot_SEPR_v,
+  spacer,
+  plot_P3_v,
+  ncol = 3,              # 5 columns: Plot, Spacer, Plot
+  rel_widths = c(1, 0.1, 1),
+  align = "hv")
+
+final_combined_violin
+
+# Save plot as SVG
+ggsave(
+  filename = "output/final_combined_violin.svg",
+  plot = final_combined_violin,
+  width = 12,
+  height = 6,
+  units = "in"
+)
+
+# Save plot as TIFF (high resolution for publications)
+ggsave(
+  filename = "output/final_combined_violin.tiff",
+  plot = final_combined_violin,
+  width = 12,
+  height = 6,
+  units = "in",
+  dpi = 300,
+  compression = "lzw"
+)
+
+## Plot: Plot for reviewer (with mean line) ####
+plot_variable_violin <- function(df, var, y_label) {
+  # Average across stimulus
+  df_avg <- df %>%
+    group_by(id, group, stimulus_salience, task_utility) %>%
+    summarise(!!var := mean(.data[[var]], na.rm = TRUE), .groups = "drop") %>%
+    mutate(
+      stimulus_salience = factor(stimulus_salience, levels = c("high", "low")),
+      task_utility = factor(task_utility, levels = c("high", "low")),
+      group = factor(group, levels = c("ASD", "CON", "MHC")))
+  # Violin plot
+  p <- ggplot(df_avg, aes(x = group, y = .data[[var]], fill = group)) +
+    geom_violin(trim = FALSE, alpha = 0.7) +
+    geom_hline(yintercept = 0, linetype = "dotted", color = "grey40", linewidth = 0.3) +
+    stat_summary(
+      fun.data = function(x){
+        m <- mean(x, na.rm = TRUE)
+        data.frame(y = m, ymin = m, ymax = m)},
+      geom = "errorbar",
+      width = 0.5,
+      linewidth = 0.9,
+      colour = "black"
+    ) +
+    labs(x = " ", y = y_label) +
+    facet_grid(task_utility ~ stimulus_salience,
+               labeller = labeller(
+                 stimulus_salience = c(high = "High", low = "Low"),
+                 task_utility = c(high = "High", low = "Low")),
+               switch = "y") +
+    theme_classic(base_size = 14) +
+    theme(
+      strip.text = element_text(face = "bold"),
+      legend.position = "none",
+      panel.border = element_rect(color = "black", fill = NA, size = 1),
+      panel.spacing = unit(1, "lines"))
+  # Outer headers
+  top_header <- ggdraw() + draw_label("Stimulus Salience", fontface = 'bold', size = 16)
+  left_header <- ggdraw() + draw_label("Task Utility", fontface = 'bold', size = 16, angle = 90)
+  
+  final_plot <- plot_grid(
+    NULL, top_header,
+    left_header, p,
+    ncol = 2, nrow = 2,
+    rel_widths = c(0.1, 1),
+    rel_heights = c(0.1, 1))
+  return(final_plot)}
+
+# Create violin plots for the three variables
+plot_SEPR_v <- plot_variable_violin(et_erp_condition, "z_rpd", "SEPR [z]")
+plot_P3_v <- plot_variable_violin(et_erp_condition, "z_P3_amplitude", "P3 Amplitude [z]")
+
+# Combine all three side by side
+final_combined_violin <- plot_grid(plot_SEPR_v, plot_P3_v, ncol = 2, align = "hv")
+final_combined_violin
+
+# Non-visible space plot to increase space between 3 plots
+spacer <- ggplot() + theme_void()
+
+# Combine plots
+final_combined_violin_with_mean <- plot_grid(
+  plot_SEPR_v,
+  spacer,
+  plot_P3_v,
+  ncol = 3,              # 5 columns: Plot, Spacer, Plot
+  rel_widths = c(1, 0.1, 1),
+  align = "hv")
+
+final_combined_violin_with_mean
+
+# Save plot as SVG
+ggsave(
+  filename = "output/final_combined_violin.svg",
+  plot = final_combined_violin_with_mean,
+  width = 12,
+  height = 12,
+  units = "in"
+)
+
+# Save plot as TIFF (high resolution for publications)
+tiff("output/final_combined_violin.tiff", width = 12, height = 12,
+     units = "in", res = 300)
+print(final_combined_violin_with_mean)
+dev.off()
+
+## Plot: Plot for reviewer (bar chart for fig. 5) ####
+# Function for mean and 95% confidence interval
+mean_ci <- function(x) {
+  x <- x[!is.na(x)]
+  n <- length(x)
+  m <- mean(x)
+  se <- sd(x) / sqrt(n)
+  ci <- qt(0.975, df = n - 1) * se
+  
+  data.frame(
+    y = m,
+    ymin = m - ci,
+    ymax = m + ci
+  )
+}
+
+
+plot_variable_bar <- function(df, var, y_label) {
+  
+  # Average across stimulus
+  df_avg <- df %>%
+    group_by(id, group, stimulus_salience, task_utility) %>%
+    summarise(
+      !!var := mean(.data[[var]], na.rm = TRUE),
+      .groups = "drop"
+    ) %>%
+    mutate(
+      stimulus_salience = factor(stimulus_salience, levels = c("high", "low")),
+      task_utility = factor(task_utility, levels = c("high", "low")),
+      group = factor(group, levels = c("ASD", "CON", "MHC"))
+    )
+  
+  # Bar plot with 95% CI
+  p <- ggplot(df_avg, aes(x = group, y = .data[[var]], fill = group)) +
+    
+    geom_bar(
+      stat = "summary",
+      fun = mean,
+      width = 0.7,
+      colour = "black"
+    ) +
+    
+    stat_summary(
+      fun.data = mean_ci,
+      geom = "errorbar",
+      width = 0.2,
+      linewidth = 0.8,
+      colour = "black"
+    ) +
+    
+    labs(
+      x = " ",
+      y = y_label
+    ) +
+    
+    facet_grid(
+      task_utility ~ stimulus_salience,
+      labeller = labeller(
+        stimulus_salience = c(
+          high = "High",
+          low = "Low"
+        ),
+        task_utility = c(
+          high = "High",
+          low = "Low"
+        )
+      ),
+      switch = "y"
+    ) +
+    
+    theme_classic(base_size = 14) +
+    theme(
+      strip.text = element_text(face = "bold"),
+      legend.position = "none",
+      panel.border = element_rect(
+        color = "black",
+        fill = NA,
+        linewidth = 1
+      ),
+      panel.spacing = unit(1, "lines")
+    )
+  
+  
+  # Outer headers
+  top_header <- ggdraw() +
+    draw_label(
+      "Stimulus Salience",
+      fontface = "bold",
+      size = 16
+    )
+  
+  left_header <- ggdraw() +
+    draw_label(
+      "Task Utility",
+      fontface = "bold",
+      size = 16,
+      angle = 90
+    )
+  
+  
+  # Combine headers and plot
+  final_plot <- plot_grid(
+    NULL,
+    top_header,
+    left_header,
+    p,
+    ncol = 2,
+    nrow = 2,
+    rel_widths = c(0.1, 1),
+    rel_heights = c(0.1, 1)
+  )
+  
+  return(final_plot)
+}
+
+
+# Create bar plots
+plot_SEPR_b <- plot_variable_bar(
+  et_erp_condition,
+  "z_rpd",
+  "SEPR [z]"
+)
+
+plot_P3_b <- plot_variable_bar(
+  et_erp_condition,
+  "z_P3_amplitude",
+  "P3 Amplitude [z]"
+)
+
+
+# Spacer between panels
+spacer <- ggplot() +
+  theme_void()
+
+
+# Combine plots
+final_combined_bar_with_ci <- plot_grid(
+  plot_SEPR_b,
+  spacer,
+  plot_P3_b,
+  ncol = 3,
+  rel_widths = c(1, 0.1, 1),
+  align = "hv"
+)
+
+
+# Display
+final_combined_bar_with_ci
+
+# Save plot as SVG
+ggsave(
+  filename = "output/final_combined_barplot.svg",
+  plot = final_combined_bar_with_ci,
+  width = 12,
+  height = 6,
+  units = "in"
+)
+
+# Save plot as TIFF (high resolution for publications)
+tiff("output/final_combined_barplot.tiff", width = 12, height = 6,
+     units = "in", res = 300)
+print(final_combined_bar_with_ci)
+dev.off()

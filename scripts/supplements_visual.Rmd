@@ -1,6 +1,6 @@
 ---
 title: "Supplements"
-subtitle: "Visual Oddball"
+subtitle: "Reduced locus-coeruleus phasic activity reflects attenuated selectivity during visual sensory processing in autism"
 date: "`r Sys.Date()`"
 output:
   pdf_document:
@@ -24,10 +24,10 @@ knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 # Abbreviations
 **SEPR** = stimulus-evoked pupillary response   
 **BPS** = baseline pupil size   
-**MMN** = visual mismatch negativity   
+**MMN** = mismatch negativity   
 **ASD** = autism spectrum disorder group   
 **CON** = control group   
-**MHC** = mental health condition group   
+**MHC** = mental health conditions group   
 **RT** = reaction time
 
 \newpage
@@ -42,7 +42,7 @@ require(lmerTest)
 library(emmeans)
 # library(simr)
 # Make sure global packages are visible inside renv
-.libPaths(c("/opt/homebrew/lib/R/4.5/site-library", .libPaths()))
+#.libPaths(c("/opt/homebrew/lib/R/4.5/site-library", .libPaths()))
 library(simr) # fortran toolchain issue on M2 mac
 # library(knitr)
 library(tibble)
@@ -64,6 +64,8 @@ et_erp_trial <- readRDS(paste0(output_path,'/et_erp_trial.rds'))
 et_erp_condition_500 <- readRDS(paste0(output_path,'/et_erp_condition_for_analysis_500.rds'))
 et_erp_condition_50 <- readRDS(paste0(output_path,'/et_erp_condition_for_analysis_50.rds'))
 mmn_difference_waves_condition <- readRDS(paste0(output_path,'/mmn_difference_waves_condition'))
+et_erp_condition_without_anxiety <- readRDS(paste0(output_path, '/et_erp_condition_without_anxiety.rds')) # sensitivity analyses
+et_erp_condition_without_depression <- readRDS(paste0(output_path, '/et_erp_condition_without_depression.rds')) # sensitivity analyses
 ```
 
 # Covariate Models
@@ -739,56 +741,56 @@ kable(anova_table_rounded) %>%
 # Miscellaneous
 ## Supplement 33: Power simulation
 ```{r, warning=FALSE, message = FALSE, echo=FALSE, results="hide"}
-# n_size <- 143      # number of subjects
-# k_size <- 446      # actual number of valid trials per subject
-# 
-# # Subjects and trial IDs
-# subj <- factor(1:n_size)
-# trial_id <- 1:k_size
-# 
-# # Conditions and groups
-# conditions <- c("stimulus_salience", "task_utility")
-# groups <- c("ASD", "MHC", "CON")
-# 
-# # Build full vectors for the data frame
-# subj_full <- rep(subj, each = k_size)                   # repeats each subject k_size times
-# trial_full <- rep(trial_id, times = n_size)             # repeats trial IDs for all subjects
-# condition_full <- rep(rep(conditions, length.out = k_size),
-#                       times = n_size)
-# group_vec <- rep(groups, length.out = n_size)           # assign each subject to a group
-# group_full <- rep(group_vec, each = k_size)
-# 
-# # Create data frame
-# covars <- data.frame(
-#   id = subj_full,
-#   trial = trial_full,
-#   condition = condition_full,
-#   group = group_full)
-# 
-# # Define model parameters
-# fixed <- c(0.1, 0.1, 0.1, 0.1, 0.1, 0.1)  # effect sizes
-# rand <- list(0.05)                         # random intercept
-# res_sd <- 1.2                              # residual SD
-# 
-# # Create model
-# model <- makeLmer(
-#   y ~ group*condition + (1|id),
-#   fixef = fixed,
-#   VarCorr = rand,
-#   sigma = res_sd,
-#   data = covars)
-# summary(model)
-# 
-# # Run power simulation
-# power_interaction <- powerSim(model, nsim = 1000, test = fcompare(y ~ group + condition))
-# 
-# # Power curve
-# power_curve_interaction <- powerCurve(model, test = fcompare(y ~ group + condition), along = "id")
-# plot(power_curve_interaction)
+n_size <- 143      # number of subjects
+k_size <- 446      # actual number of valid trials per subject
+
+# Subjects and trial IDs
+subj <- factor(1:n_size)
+trial_id <- 1:k_size
+
+# Conditions and groups
+conditions <- c("stimulus_salience", "task_utility")
+groups <- c("ASD", "MHC", "CON")
+
+# Build full vectors for the data frame
+subj_full <- rep(subj, each = k_size)                   # repeats each subject k_size times
+trial_full <- rep(trial_id, times = n_size)             # repeats trial IDs for all subjects
+condition_full <- rep(rep(conditions, length.out = k_size),
+                      times = n_size)
+group_vec <- rep(groups, length.out = n_size)           # assign each subject to a group
+group_full <- rep(group_vec, each = k_size)
+
+# Create data frame
+covars <- data.frame(
+  id = subj_full,
+  trial = trial_full,
+  condition = condition_full,
+  group = group_full)
+
+# Define model parameters
+fixed <- c(0.1, 0.1, 0.1, 0.1, 0.1, 0.1)  # effect sizes
+rand <- list(0.05)                         # random intercept
+res_sd <- 1.2                              # residual SD
+
+# Create model
+model <- makeLmer(
+  y ~ group*condition + (1|id),
+  fixef = fixed,
+  VarCorr = rand,
+  sigma = res_sd,
+  data = covars)
+summary(model)
+
+# Run power simulation
+power_interaction <- powerSim(model, nsim = 1000, test = fcompare(y ~ group + condition))
+
+# Power curve
+power_curve_interaction <- powerCurve(model, test = fcompare(y ~ group + condition), along = "id")
+plot(power_curve_interaction)
 ```
 
 ```{r, warning=FALSE, results='asis'}
-#print(power_interaction)
+print(power_interaction)
 ```
 
 \newpage
@@ -908,6 +910,96 @@ et_erp_trial_for_model_fit <- na.omit(et_erp_trial[ , c(
 lmm <- lmer(
   z_responses_rt ~ poly(z_pd_low, 2) * group * stimulus_salience * task_utility + (1|id) + age + gender,
   data = et_erp_trial_for_model_fit, REML = FALSE)
+anova_table <- anova(lmm)
+anova_table_rounded <- anova_table %>%
+  as.data.frame() %>%
+  rownames_to_column(var = "Effect") %>%
+  mutate(
+    Effect = str_replace_all(Effect, "z_pd_low", "BPS"), 
+    `Sum Sq`   = round(`Sum Sq`, 2),
+    `Mean Sq`  = round(`Mean Sq`, 2),
+    `NumDF`    = round(`NumDF`, 0),
+    `DenDF`    = round(`DenDF`, 0),
+    `F value`  = round(`F value`, 2),
+    `Pr(>F)`   = round(`Pr(>F)`, 3)
+  )
+kable(anova_table_rounded) %>%
+  kable_styling(latex_options = "scale_down")
+```
+
+## Supplement 39: MMN Topographies
+```{r, echo=FALSE, fig.show = "hold", out.width="48%", fig.align="center"}
+knitr::include_graphics(c(
+  "../bvanalyzer_graphics/MMN_Oddball_14082025.png",
+  "../bvanalyzer_graphics/MMN_Standard_14082025.png"))
+```
+
+\newpage
+# Sensitivity Analyses
+## Supplement 40: SEPR model without anxiety in MHC
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_condition_without_anxiety)
+anova_table <- anova(lmm)
+anova_table_rounded <- anova_table %>%
+  mutate(
+    `Sum Sq`   = round(`Sum Sq`, 2),
+    `Mean Sq`  = round(`Mean Sq`, 2),
+    `NumDF`    = round(`NumDF`, 0),
+    `DenDF`    = round(`DenDF`, 0),
+    `F value`  = round(`F value`, 2),
+    `Pr(>F)`   = round(`Pr(>F)`, 3)
+  )
+kable(anova_table_rounded) %>%
+  kable_styling(latex_options = "scale_down")
+```
+
+## Supplement 41: SEPR model without depression in MHC
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_rpd ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_condition_without_depression)
+anova_table <- anova(lmm)
+anova_table_rounded <- anova_table %>%
+  mutate(
+    `Sum Sq`   = round(`Sum Sq`, 2),
+    `Mean Sq`  = round(`Mean Sq`, 2),
+    `NumDF`    = round(`NumDF`, 0),
+    `DenDF`    = round(`DenDF`, 0),
+    `F value`  = round(`F value`, 2),
+    `Pr(>F)`   = round(`Pr(>F)`, 3)
+  )
+kable(anova_table_rounded) %>%
+  kable_styling(latex_options = "scale_down")
+```
+
+\newpage
+
+## Supplement 42: P3 amplitude model without anxiety in MHC
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_P3_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_condition_without_anxiety)
+anova_table <- anova(lmm)
+anova_table_rounded <- anova_table %>%
+  mutate(
+    `Sum Sq`   = round(`Sum Sq`, 2),
+    `Mean Sq`  = round(`Mean Sq`, 2),
+    `NumDF`    = round(`NumDF`, 0),
+    `DenDF`    = round(`DenDF`, 0),
+    `F value`  = round(`F value`, 2),
+    `Pr(>F)`   = round(`Pr(>F)`, 3)
+  )
+kable(anova_table_rounded) %>%
+  kable_styling(latex_options = "scale_down")
+```
+
+## Supplement 43: P3 amplitude model without depression in MHC
+```{r, warning=FALSE}
+lmm <- lmer(
+  z_P3_amplitude ~ stimulus * group * stimulus_salience * task_utility + (1|id) + age + gender,
+  data = et_erp_condition_without_depression)
 anova_table <- anova(lmm)
 anova_table_rounded <- anova_table %>%
   mutate(
